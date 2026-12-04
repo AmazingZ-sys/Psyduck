@@ -220,8 +220,9 @@ jobs:
       - name: Create staged production deployment on Vercel (without assigning domain yet)
         id: stage
         run: |
+          set -euo pipefail
           vercel pull --yes --environment=production --token="${VERCEL_TOKEN}"
-          CANDIDATE_URL="$(vercel deploy --prod --skip-domain --yes \
+          vercel deploy --prod --skip-domain --yes \
             --token="${VERCEL_TOKEN}" \
             -b DEPLOYMENT_ENV=production \
             -b API_ORIGIN="${API_PUBLIC_URL}" \
@@ -231,7 +232,8 @@ jobs:
             -e API_ORIGIN="${API_PUBLIC_URL}" \
             -e NEXT_PUBLIC_SITE_URL="${WEB_PUBLIC_URL}" \
             -e APP_RELEASE_VERSION="${RELEASE_TAG}" \
-            | tail -n 1 | tr -d '\r')"
+            > /tmp/vercel-deploy-url.txt
+          CANDIDATE_URL="$(tail -n 1 /tmp/vercel-deploy-url.txt | tr -d '\r')"
           if [[ -z "${CANDIDATE_URL}" || ! "${CANDIDATE_URL}" =~ ^https:// ]]; then
             echo "ERROR: Unexpected Vercel candidate deployment URL: '${CANDIDATE_URL}'" >&2
             exit 1

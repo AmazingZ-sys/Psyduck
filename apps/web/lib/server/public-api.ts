@@ -128,11 +128,13 @@ async function fetchPublicJson<TSchema extends z.ZodType>(
     const code = errObj?.code ?? `HTTP_${response.status}`;
     const message = errObj?.message ?? `Public API request failed (${response.status})`;
 
-    // When Hono runs in database-disabled standalone mode, degrade gracefully instead of 500.
+    // Degrade gracefully when the upstream API, database, or proxy origin (e.g. Cloudflare 52x)
+    // is temporarily unavailable during static prerendering or standalone web-only previews.
     if (
-      response.status === 503 &&
-      (code === "SERVICE_UNAVAILABLE" ||
-        message.toLowerCase().includes("database is not configured"))
+      response.status === 502 ||
+      response.status === 503 ||
+      response.status === 504 ||
+      (response.status >= 520 && response.status <= 530)
     ) {
       return { kind: "degraded" };
     }

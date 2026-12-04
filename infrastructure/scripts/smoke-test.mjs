@@ -246,6 +246,11 @@ async function main() {
         { headers: webHeaders, redirect: "manual" },
         args.timeoutMs,
       );
+      const location = res.headers.get("location") ?? "";
+      assert(
+        !location.includes("vercel.com/sso-api"),
+        "Blocked by Vercel Deployment Protection (SSO redirect); configure VERCEL_PROTECTION_BYPASS secret.",
+      );
       assert(
         res.status === 307 || res.status === 302 || res.status === 200,
         `Unexpected status on /admin: ${res.status}`,
@@ -254,7 +259,7 @@ async function main() {
       const robotsTag = res.headers.get("x-robots-tag") ?? "";
       assert(cacheControl.includes("no-store"), `Missing no-store on /admin: ${cacheControl}`);
       assert(robotsTag.includes("noindex"), `Missing noindex on /admin: ${robotsTag}`);
-      return { status: res.status, location: res.headers.get("location") ?? null };
+      return { status: res.status, location: location || null };
     });
 
     if (args.requireApiParity) {
