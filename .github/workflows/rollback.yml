@@ -72,11 +72,11 @@ jobs:
       - name: Roll back Next.js production deployment on Vercel
         run: |
           npm install --global vercel@68.4.0
-          vercel pull --yes --environment=production --token="${VERCEL_TOKEN}"
+          vercel pull --yes --environment=production --scope="${VERCEL_ORG_ID}" --token="${VERCEL_TOKEN}"
           if [[ -n "${VERCEL_DEPLOYMENT_URL}" ]]; then
-            vercel rollback "${VERCEL_DEPLOYMENT_URL}" --yes --token="${VERCEL_TOKEN}"
+            vercel rollback "${VERCEL_DEPLOYMENT_URL}" --yes --scope="${VERCEL_ORG_ID}" --token="${VERCEL_TOKEN}"
           else
-            vercel rollback --yes --token="${VERCEL_TOKEN}"
+            vercel rollback --yes --scope="${VERCEL_ORG_ID}" --token="${VERCEL_TOKEN}"
           fi
 
       - name: Trigger signed revalidation after rollback
