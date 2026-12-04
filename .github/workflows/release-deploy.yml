@@ -3,6 +3,9 @@ name: Production Release Deploy
 on:
   release:
     types: [published]
+  push:
+    tags:
+      - "v*.*.*"
 
 permissions:
   contents: read
@@ -14,7 +17,11 @@ concurrency:
 jobs:
   verify-release:
     name: Verify Release Tag & Full Quality Gate
-    if: ${{ github.event.release.draft == false && github.event.release.prerelease == false }}
+    if: >-
+      ${{
+        (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+        (github.event_name == 'release' && github.event.release.draft == false && github.event.release.prerelease == false)
+      }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     outputs:
@@ -36,7 +43,7 @@ jobs:
           --health-timeout=5s
           --health-retries=10
     env:
-      RELEASE_TAG_RAW: ${{ github.event.release.tag_name }}
+      RELEASE_TAG_RAW: ${{ github.event_name == 'release' && github.event.release.tag_name || github.ref_name }}
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       NEXT_TELEMETRY_DISABLED: "1"
       DATABASE_URL: postgresql://psyduck_ci:ci_release_gate_password_529104@127.0.0.1:5432/psyduck_ci
@@ -272,14 +279,25 @@ jobs:
 
   notify:
     name: Report Release Result
-    if: ${{ always() && github.event.release.draft == false && github.event.release.prerelease == false }}
+    if: >-
+      ${{
+        always() && (
+          (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+          (github.event_name == 'release' && github.event.release.draft == false && github.event.release.prerelease == false)
+        )
+      }}
     needs: [verify-release, build-and-push-api, deploy-web-vercel]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: write
     environment: production
     env:
       DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
-      RELEASE_TAG: ${{ github.event.release.tag_name }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO_FULL_NAME: ${{ github.repository }}
+      TRIGGER_EVENT: ${{ github.event_name }}
+      RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || github.ref_name }}
       RELEASE_SHA: ${{ needs.verify-release.outputs.release_sha || github.sha }}
       IMAGE_DIGEST: ${{ needs.build-and-push-api.outputs.image_digest }}
       VERSION_TAG: ${{ needs.build-and-push-api.outputs.version_tag }}
@@ -299,6 +317,22 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
+
+      - name: Ensure GitHub Release record exists for tag-triggered deployments
+        if: ${{ env.TRIGGER_EVENT == 'push' && env.RES_VERIFY == 'success' && env.RES_BUILD == 'success' && env.RES_WEB == 'success' }}
+        run: |
+          STATUS_CODE="$(curl -s -o /dev/null -w '%{http_code}' \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/${REPO_FULL_NAME}/releases/tags/${RELEASE_TAG}")"
+          if [[ "${STATUS_CODE}" == "404" ]]; then
+            curl -fsSL -X POST \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              "https://api.github.com/repos/${REPO_FULL_NAME}/releases" \
+              -d "{\"tag_name\":\"${RELEASE_TAG}\",\"name\":\"${RELEASE_TAG}\",\"generate_release_notes\":true}" >/dev/null
+            echo "Created GitHub Release for tag ${RELEASE_TAG}"
+          fi
 
       - name: Send release notification and VPS update command
         run: |

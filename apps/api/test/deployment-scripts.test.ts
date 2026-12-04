@@ -148,14 +148,15 @@ describe("production deployment scripts and workflow guardrails", () => {
     expect(summary).toContain("Simulated failure report");
   });
 
-  it("enforces release-only production trigger, zero SSH secrets in Actions, and disabled Vercel Git auto-deploy", () => {
+  it("enforces release/tag-only production trigger, zero SSH secrets in Actions, and disabled Vercel Git auto-deploy", () => {
     const releaseWorkflow = readFileSync(
       join(REPO_ROOT, ".github/workflows/release-deploy.yml"),
       "utf8",
     );
     expect(releaseWorkflow).toContain("release:");
     expect(releaseWorkflow).toContain("types: [published]");
-    expect(releaseWorkflow).not.toMatch(/^\s+push:/m);
+    expect(releaseWorkflow).toContain('tags:\n      - "v*.*.*"');
+    expect(releaseWorkflow).not.toMatch(/^\s+branches:/m);
     expect(releaseWorkflow).toContain("prerelease == false");
     expect(releaseWorkflow).toContain("vercel deploy --prod --skip-domain");
     expect(releaseWorkflow).toContain("vercel promote");
