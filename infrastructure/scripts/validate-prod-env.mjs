@@ -159,8 +159,14 @@ function validate(vars, mode) {
   }
 
   const driver = vars.MEDIA_STORAGE_DRIVER ?? "local";
-  if (isStrictProd && driver !== "s3") {
-    errors.push("MEDIA_STORAGE_DRIVER must be set to s3 in production");
+  if (driver !== "s3" && driver !== "local") {
+    errors.push("MEDIA_STORAGE_DRIVER must be either s3 or local");
+  }
+
+  if (driver === "local" && isStrictProd && !vars.MEDIA_LOCAL_DIR) {
+    errors.push(
+      "MEDIA_LOCAL_DIR must be explicitly set when MEDIA_STORAGE_DRIVER=local in production",
+    );
   }
 
   if (driver === "s3") {

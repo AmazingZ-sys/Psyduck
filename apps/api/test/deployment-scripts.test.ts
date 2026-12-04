@@ -70,6 +70,39 @@ describe("production deployment scripts and workflow guardrails", () => {
     expect(stderr).not.toContain("local-psyduck");
   });
 
+  it("validate-prod-env.mjs accepts a valid production env with persistent local media volume", () => {
+    const dir = createTempDir();
+    const localProdEnvPath = join(dir, "prod-local.env");
+    writeFileSync(
+      localProdEnvPath,
+      [
+        "NODE_ENV=production",
+        "DEPLOYMENT_ENV=production",
+        "APP_ORIGIN=https://www.113324.xyz",
+        "DATABASE_URL=postgresql://psyduck_app:P9k4Mr7Xq2Vl8Nt5!@postgres:5432/psyduck",
+        "BETTER_AUTH_SECRET=9a4f2c8e1b7d6035a2c9e1f48b3d7a6c2e5f8014",
+        "RATE_LIMIT_SECRET=7c2e9a4f1b8d6035c4e2a9f1",
+        "UPLOAD_SIGNING_SECRET=5d1a8c3e9f2b7046d3a1e8c5",
+        "MEDIA_STORAGE_DRIVER=local",
+        "MEDIA_LOCAL_DIR=/workspace/apps/api/.data",
+      ].join("\n"),
+    );
+
+    const stdout = execFileSync(
+      process.execPath,
+      [
+        join(REPO_ROOT, "infrastructure/scripts/validate-prod-env.mjs"),
+        "--env-file",
+        localProdEnvPath,
+        "--mode",
+        "production",
+      ],
+      { encoding: "utf8" },
+    );
+
+    expect(JSON.parse(stdout)).toMatchObject({ valid: true, mode: "production" });
+  });
+
   it("validate-prod-env.mjs accepts a valid production env file", () => {
     const dir = createTempDir();
     const goodEnvPath = join(dir, "prod.env");

@@ -1016,8 +1016,8 @@ export function createAdminRoutes(handle: ApiRuntimeHandle) {
     description: "Better Auth HttpOnly session cookie",
   });
 
-  // Local file upload receiver (dev & test only; authenticated via signed short-lived token)
-  if (!deps.isProduction && deps.storage?.driver === "local") {
+  // Local file upload receiver (authenticated via HMAC-signed short-lived token and trusted Origin)
+  if (deps.storage?.driver === "local") {
     const localStorage = deps.storage;
     router.put("/api/v1/admin/media/uploads/:token", async (c) => {
       assertTrustedOrigin(c, deps.appOrigin);
