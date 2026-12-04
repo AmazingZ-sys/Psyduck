@@ -159,7 +159,7 @@ describe("production deployment scripts and workflow guardrails", () => {
     expect(releaseWorkflow).not.toMatch(/^\s+branches:/m);
     expect(releaseWorkflow).toContain("prerelease == false");
     expect(releaseWorkflow).toContain("vercel deploy --prod --skip-domain");
-    expect(releaseWorkflow).toContain("vercel promote");
+    expect(releaseWorkflow).toContain("vercel-promote.mjs");
     expect(releaseWorkflow).toContain("vps-update-api.sh");
     expect(releaseWorkflow).not.toContain("VPS_SSH_KEY");
     expect(releaseWorkflow).not.toContain("VPS_HOST");
@@ -168,7 +168,7 @@ describe("production deployment scripts and workflow guardrails", () => {
       join(REPO_ROOT, ".github/workflows/rollback.yml"),
       "utf8",
     );
-    expect(rollbackWorkflow).toContain("vercel rollback");
+    expect(rollbackWorkflow).toContain("vercel-promote.mjs --rollback");
     expect(rollbackWorkflow).toContain("vps-rollback-api.sh");
     expect(rollbackWorkflow).not.toContain("VPS_SSH_KEY");
     expect(rollbackWorkflow).not.toContain("VPS_HOST");
