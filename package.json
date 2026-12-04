@@ -1,0 +1,36 @@
+{
+  "name": "psyduck",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24.23.0 <25",
+    "pnpm": "12.26.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:web": "turbo run dev --filter=@psyduck/web",
+    "dev:api": "turbo run dev --filter=@psyduck/api",
+    "build": "turbo run build",
+    "db:generate": "pnpm --filter @psyduck/database generate",
+    "db:check-compat": "pnpm --filter @psyduck/database build && pnpm --filter @psyduck/database check-compat",
+    "db:migrate": "pnpm --filter @psyduck/database build && pnpm --filter @psyduck/database migrate",
+    "db:seed": "pnpm --filter @psyduck/database build && pnpm --filter @psyduck/database seed",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "turbo run typecheck && tsc --project tsconfig.json",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "turbo run test",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@psyduck/config": "workspace:*",
+    "@types/node": "24.19.4",
+    "eslint": "10.16.0",
+    "prettier": "3.10.1",
+    "turbo": "2.11.13",
+    "typescript": "6.0.3"
+  }
+}

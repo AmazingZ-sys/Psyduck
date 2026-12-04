@@ -1,0 +1,11 @@
+.git
+**/node_modules
+**/.next
+**/.turbo
+**/dist
+**/.env*
+**/*.tsbuildinfo
+**/coverage
+docs
+playwright-report
+test-results

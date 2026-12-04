@@ -1,0 +1,107 @@
+:root,
+[data-theme="dark"],
+[data-admin-surface="true"] {
+  color-scheme: dark;
+  --background: #10141b;
+  --foreground: #f2f6fc;
+  --card: #181f28;
+  --card-foreground: #f2f6fc;
+  --popover: #1b232e;
+  --popover-foreground: #f2f6fc;
+  --primary: #53e7c3;
+  --primary-foreground: #10141b;
+  --secondary: #222c38;
+  --secondary-foreground: #e6eef7;
+  --muted: #1e2733;
+  --muted-foreground: #b4c0cc;
+  --accent: #24303e;
+  --accent-foreground: #f2f6fc;
+  --destructive: #ef5350;
+  --destructive-foreground: #ffffff;
+  --success: #34d399;
+  --warning: #f59e0b;
+  --border: #303d49;
+  --input: #2b3744;
+  --ring: #53e7c3;
+  --radius: 0.75rem;
+
+  /* Apple-calibrated studio surfaces & optical depth */
+  --surface-elevated: #151b24;
+  --surface-glass: rgba(16, 20, 27, 0.72);
+  --surface-glass-strong: rgba(20, 26, 35, 0.86);
+  --surface-subtle: rgba(255, 255, 255, 0.035);
+  --border-subtle: rgba(242, 246, 252, 0.09);
+  --border-strong: rgba(242, 246, 252, 0.17);
+  --spotlight-color: rgba(83, 231, 195, 0.14);
+  --hero-glow-primary: rgba(83, 231, 195, 0.16);
+  --hero-glow-secondary: rgba(102, 148, 255, 0.12);
+  --code-bg: #0b0f15;
+  --code-header: #121821;
+  --code-ink: #e7eef8;
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 24px 60px -30px rgba(0, 0, 0, 0.7);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --background: #f3f5f2;
+  --foreground: #111a20;
+  --card: #ffffff;
+  --card-foreground: #111a20;
+  --popover: #ffffff;
+  --popover-foreground: #111a20;
+  --primary: #00604b;
+  --primary-foreground: #ffffff;
+  --secondary: #e7ece8;
+  --secondary-foreground: #18252c;
+  --muted: #e8ede9;
+  --muted-foreground: #4f5e60;
+  --accent: #dde6e0;
+  --accent-foreground: #111a20;
+  --destructive: #c62828;
+  --destructive-foreground: #ffffff;
+  --success: #047857;
+  --warning: #b45309;
+  --border: #d2dcd6;
+  --input: #c6d3cc;
+  --ring: #00604b;
+  --radius: 0.75rem;
+
+  /* Apple Editorial Ceramic light surfaces */
+  --surface-elevated: #fafbf9;
+  --surface-glass: rgba(243, 245, 242, 0.78);
+  --surface-glass-strong: rgba(255, 255, 255, 0.88);
+  --surface-subtle: rgba(17, 26, 32, 0.03);
+  --border-subtle: rgba(17, 26, 32, 0.085);
+  --border-strong: rgba(17, 26, 32, 0.16);
+  --spotlight-color: rgba(0, 96, 75, 0.1);
+  --hero-glow-primary: rgba(0, 96, 75, 0.1);
+  --hero-glow-secondary: rgba(56, 114, 212, 0.08);
+  --code-bg: #12171f;
+  --code-header: #19202b;
+  --code-ink: #eaf0f8;
+  --card-shadow: 0 1px 2px rgba(17, 26, 32, 0.04), 0 18px 40px -24px rgba(17, 26, 32, 0.14);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}

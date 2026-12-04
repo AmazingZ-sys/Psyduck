@@ -1,0 +1,357 @@
+import { cache } from "react";
+import {
+  paginatedEnvelope,
+  publicExperienceSchema,
+  publicPostDetailSchema,
+  publicPostListItemSchema,
+  publicProfileSchema,
+  publicProjectDetailSchema,
+  publicProjectListItemSchema,
+  publicSettingsSchema,
+  publicSitemapResponseSchema,
+  publicSkillSchema,
+  publicTaxonomySchema,
+  slugSchema,
+} from "@psyduck/contracts";
+import { normalizeSiteUrl } from "@psyduck/seo";
+import { z } from "zod";
+
+export type PublicProfile = z.infer<typeof publicProfileSchema>;
+export type PublicSettings = z.infer<typeof publicSettingsSchema>;
+export type PublicExperience = z.infer<typeof publicExperienceSchema>;
+export type PublicSkill = z.infer<typeof publicSkillSchema>;
+export type PublicProjectListItem = z.infer<typeof publicProjectListItemSchema>;
+export type PublicProjectDetail = z.infer<typeof publicProjectDetailSchema>;
+export type PublicPostListItem = z.infer<typeof publicPostListItemSchema>;
+export type PublicPostDetail = z.infer<typeof publicPostDetailSchema>;
+export type PublicTaxonomy = z.infer<typeof publicTaxonomySchema>;
+export type PublicSitemapItem = z.infer<typeof publicSitemapResponseSchema>["data"][number];
+export type PublicMediaRef = NonNullable<PublicProjectListItem["cover"]>;
+
+export interface PaginationMeta {
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface PublicListResult<T> {
+  data: T[];
+  pagination: PaginationMeta;
+  degraded: boolean;
+}
+
+export const PUBLIC_REVALIDATE_SECONDS = 300;
+
+export class PublicApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly requestId: string | null;
+
+  constructor(message: string, status: number, code: string, requestId: string | null) {
+    super(message);
+    this.name = "PublicApiError";
+    this.status = status;
+    this.code = code;
+    this.requestId = requestId;
+  }
+}
+
+export function getApiOrigin(): string {
+  const configured = process.env.API_ORIGIN ?? "http://127.0.0.1:4000";
+  return configured.replace(/\/+$/, "");
+}
+
+export function getTrustedSiteUrl(): string | null {
+  return normalizeSiteUrl(process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? null);
+}
+
+export function isSiteEffectivelyIndexable(settings: PublicSettings | null): boolean {
+  if (!settings?.siteIndexable) return false;
+  return process.env.NODE_ENV === "production";
+}
+
+interface FetchPublicOptions {
+  tags?: string[];
+  revalidate?: number | false;
+  noStore?: boolean;
+}
+
+type FetchOutcome<T> = { kind: "ok"; value: T } | { kind: "not_found" } | { kind: "degraded" };
+
+async function fetchPublicJson<TSchema extends z.ZodType>(
+  path: string,
+  schema: TSchema,
+  options: FetchPublicOptions = {},
+): Promise<FetchOutcome<z.infer<TSchema>>> {
+  const url = `${getApiOrigin()}${path}`;
+  const init: RequestInit & { next?: { revalidate?: number | false; tags?: string[] } } = {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(8_000),
+  };
+
+  if (options.noStore) {
+    init.cache = "no-store";
+  } else {
+    init.next = {
+      revalidate: options.revalidate ?? PUBLIC_REVALIDATE_SECONDS,
+      ...(options.tags?.length ? { tags: options.tags } : {}),
+    };
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(url, init);
+  } catch {
+    // Allow static builds and standalone web-only previews to render graceful empty states.
+    return { kind: "degraded" };
+  }
+
+  const requestId = response.headers.get("x-request-id");
+
+  if (response.status === 404) {
+    return { kind: "not_found" };
+  }
+
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  if (!response.ok) {
+    const errObj =
+      body && typeof body === "object" && "error" in body
+        ? (body as { error?: { code?: string; message?: string; requestId?: string } }).error
+        : undefined;
+    const code = errObj?.code ?? `HTTP_${response.status}`;
+    const message = errObj?.message ?? `Public API request failed (${response.status})`;
+
+    // When Hono runs in database-disabled standalone mode, degrade gracefully instead of 500.
+    if (
+      response.status === 503 &&
+      (code === "SERVICE_UNAVAILABLE" ||
+        message.toLowerCase().includes("database is not configured"))
+    ) {
+      return { kind: "degraded" };
+    }
+
+    throw new PublicApiError(message, response.status, code, errObj?.requestId ?? requestId);
+  }
+
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) {
+    throw new PublicApiError(
+      `Public API contract mismatch for ${path}`,
+      502,
+      "CONTRACT_MISMATCH",
+      requestId,
+    );
+  }
+
+  return { kind: "ok", value: parsed.data };
+}
+
+const profileEnvelope = z.strictObject({ data: publicProfileSchema });
+const settingsEnvelope = z.strictObject({ data: publicSettingsSchema });
+const projectDetailEnvelope = z.strictObject({ data: publicProjectDetailSchema });
+const postDetailEnvelope = z.strictObject({ data: publicPostDetailSchema });
+const relatedPostsEnvelope = z.strictObject({ data: z.array(publicPostListItemSchema) });
+
+const experiencesPaginated = paginatedEnvelope(publicExperienceSchema);
+const skillsPaginated = paginatedEnvelope(publicSkillSchema);
+const projectsPaginated = paginatedEnvelope(publicProjectListItemSchema);
+const postsPaginated = paginatedEnvelope(publicPostListItemSchema);
+const taxonomyPaginated = paginatedEnvelope(publicTaxonomySchema);
+
+export const getPublicSettingsData = cache(async (): Promise<PublicSettings | null> => {
+  const result = await fetchPublicJson("/api/v1/public/settings", settingsEnvelope, {
+    tags: ["settings"],
+  });
+  return result.kind === "ok" ? result.value.data : null;
+});
+
+export const getPublicProfileData = cache(async (): Promise<PublicProfile | null> => {
+  const result = await fetchPublicJson("/api/v1/public/profile", profileEnvelope, {
+    tags: ["profile"],
+  });
+  return result.kind === "ok" ? result.value.data : null;
+});
+
+export const getPublicExperiencesData = cache(
+  async (page = 1, pageSize = 50): Promise<PublicListResult<PublicExperience>> => {
+    const clampedSize = Math.min(50, Math.max(1, pageSize));
+    const query = new URLSearchParams({ page: String(page), pageSize: String(clampedSize) });
+    const result = await fetchPublicJson(
+      `/api/v1/public/experiences?${query.toString()}`,
+      experiencesPaginated,
+      { tags: ["experiences"] },
+    );
+    if (result.kind !== "ok") {
+      return {
+        data: [],
+        pagination: { page, pageSize: clampedSize, total: 0 },
+        degraded: result.kind === "degraded",
+      };
+    }
+    return { ...result.value, degraded: false };
+  },
+);
+
+export const getPublicSkillsData = cache(
+  async (options?: {
+    group?: string;
+    page?: number;
+    pageSize?: number;
+  }): Promise<PublicListResult<PublicSkill>> => {
+    const page = options?.page ?? 1;
+    const pageSize = Math.min(50, Math.max(1, options?.pageSize ?? 50));
+    const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+    if (options?.group) query.set("group", options.group);
+    const result = await fetchPublicJson(
+      `/api/v1/public/skills?${query.toString()}`,
+      skillsPaginated,
+      { tags: ["skills"] },
+    );
+    if (result.kind !== "ok") {
+      return {
+        data: [],
+        pagination: { page, pageSize, total: 0 },
+        degraded: result.kind === "degraded",
+      };
+    }
+    return { ...result.value, degraded: false };
+  },
+);
+
+export async function getPublicProjectsData(options?: {
+  page?: number;
+  pageSize?: number;
+  category?: string;
+  featured?: boolean;
+  noStore?: boolean;
+}): Promise<PublicListResult<PublicProjectListItem>> {
+  const page = options?.page ?? 1;
+  const pageSize = Math.min(50, Math.max(1, options?.pageSize ?? 9));
+  const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (options?.category) query.set("category", options.category);
+  if (options?.featured !== undefined) query.set("featured", String(options.featured));
+  const hasDynamicFilters = Boolean(
+    options?.category || options?.featured !== undefined || page > 1,
+  );
+  const result = await fetchPublicJson(
+    `/api/v1/public/projects?${query.toString()}`,
+    projectsPaginated,
+    {
+      tags: ["projects", "taxonomy"],
+      noStore: options?.noStore ?? hasDynamicFilters,
+    },
+  );
+  if (result.kind !== "ok") {
+    return {
+      data: [],
+      pagination: { page, pageSize, total: 0 },
+      degraded: result.kind === "degraded",
+    };
+  }
+  return { ...result.value, degraded: false };
+}
+
+export const getPublicProjectDetailData = cache(
+  async (slug: string): Promise<PublicProjectDetail | null> => {
+    if (!slugSchema.safeParse(slug).success) return null;
+    const result = await fetchPublicJson(
+      `/api/v1/public/projects/${encodeURIComponent(slug)}`,
+      projectDetailEnvelope,
+      { tags: ["projects", `project:${slug}`, "taxonomy"] },
+    );
+    return result.kind === "ok" ? result.value.data : null;
+  },
+);
+
+export async function getPublicPostsData(options?: {
+  page?: number;
+  pageSize?: number;
+  category?: string;
+  tag?: string;
+  featured?: boolean;
+  noStore?: boolean;
+}): Promise<PublicListResult<PublicPostListItem>> {
+  const page = options?.page ?? 1;
+  const pageSize = Math.min(50, Math.max(1, options?.pageSize ?? 9));
+  const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (options?.category) query.set("category", options.category);
+  if (options?.tag) query.set("tag", options.tag);
+  if (options?.featured !== undefined) query.set("featured", String(options.featured));
+  const hasDynamicFilters = Boolean(
+    options?.category || options?.tag || options?.featured !== undefined || page > 1,
+  );
+  const result = await fetchPublicJson(`/api/v1/public/posts?${query.toString()}`, postsPaginated, {
+    tags: ["posts", "profile", "taxonomy"],
+    noStore: options?.noStore ?? hasDynamicFilters,
+  });
+  if (result.kind !== "ok") {
+    return {
+      data: [],
+      pagination: { page, pageSize, total: 0 },
+      degraded: result.kind === "degraded",
+    };
+  }
+  return { ...result.value, degraded: false };
+}
+
+export const getPublicPostDetailData = cache(
+  async (slug: string): Promise<PublicPostDetail | null> => {
+    if (!slugSchema.safeParse(slug).success) return null;
+    const result = await fetchPublicJson(
+      `/api/v1/public/posts/${encodeURIComponent(slug)}`,
+      postDetailEnvelope,
+      { tags: ["posts", `post:${slug}`, "profile", "taxonomy"] },
+    );
+    return result.kind === "ok" ? result.value.data : null;
+  },
+);
+
+export const getPublicRelatedPostsData = cache(
+  async (slug: string, limit = 3): Promise<PublicPostListItem[]> => {
+    if (!slugSchema.safeParse(slug).success) return [];
+    const result = await fetchPublicJson(
+      `/api/v1/public/posts/${encodeURIComponent(slug)}/related?limit=${limit}`,
+      relatedPostsEnvelope,
+      { tags: ["posts", `post:${slug}`, "profile"] },
+    );
+    return result.kind === "ok" ? result.value.data : [];
+  },
+);
+
+export const getPublicTaxonomiesData = cache(
+  async (kind: "categories" | "tags", scope: "project" | "post"): Promise<PublicTaxonomy[]> => {
+    const query = new URLSearchParams({ scope, page: "1", pageSize: "50" });
+    const result = await fetchPublicJson(
+      `/api/v1/public/${kind}?${query.toString()}`,
+      taxonomyPaginated,
+      { tags: ["taxonomy"] },
+    );
+    return result.kind === "ok" ? result.value.data : [];
+  },
+);
+
+export async function getPublicSitemapEntries(): Promise<PublicSitemapItem[]> {
+  const collected: PublicSitemapItem[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < 50; page++) {
+    const query = new URLSearchParams({ limit: "100" });
+    if (cursor) query.set("cursor", cursor);
+    const result = await fetchPublicJson(
+      `/api/v1/public/sitemap?${query.toString()}`,
+      publicSitemapResponseSchema,
+      { tags: ["sitemap", "settings", "projects", "posts"] },
+    );
+    if (result.kind !== "ok") break;
+    collected.push(...result.value.data);
+    cursor = result.value.nextCursor;
+    if (!cursor) break;
+  }
+  return collected;
+}

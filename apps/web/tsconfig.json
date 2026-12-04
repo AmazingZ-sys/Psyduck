@@ -1,0 +1,18 @@
+{
+  "extends": "@psyduck/config/tsconfig/next.json",
+  "compilerOptions": {
+    "types": ["node", "react", "react-dom"],
+    "skipLibCheck": true,
+    "paths": {
+      "@/*": ["./*"]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
+  "exclude": ["node_modules"]
+}

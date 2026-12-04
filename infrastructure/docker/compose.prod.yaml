@@ -1,0 +1,95 @@
+name: ${COMPOSE_PROJECT_NAME:-psyduck-prod}
+
+services:
+  api:
+    image: ${API_IMAGE_REF:?API_IMAGE_REF must be set to a version tag or immutable digest}
+    restart: unless-stopped
+    env_file:
+      - ${API_ENV_FILE:-/etc/psyduck/api.env}
+    environment:
+      NODE_ENV: production
+      API_HOST: 0.0.0.0
+      API_PORT: "4000"
+    ports:
+      - "127.0.0.1:${API_BIND_PORT:-4000}:4000"
+    volumes:
+      - api_media:/workspace/apps/api/.data
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4000/readyz').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+    networks:
+      - internal
+
+  check-compat:
+    profiles: ["tools"]
+    image: ${API_IMAGE_REF:?API_IMAGE_REF must be set to a version tag or immutable digest}
+    restart: "no"
+    env_file:
+      - ${API_MIGRATE_ENV_FILE:-${API_ENV_FILE:-/etc/psyduck/api.env}}
+    command: ["node", "/workspace/packages/database/dist/check-compat.js"]
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - internal
+
+  migrate:
+    profiles: ["tools"]
+    image: ${API_IMAGE_REF:?API_IMAGE_REF must be set to a version tag or immutable digest}
+    restart: "no"
+    env_file:
+      - ${API_MIGRATE_ENV_FILE:-${API_ENV_FILE:-/etc/psyduck/api.env}}
+    command: ["node", "/workspace/packages/database/dist/migrate.js"]
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - internal
+
+  postgres:
+    profiles: ["local-db"]
+    image: postgres:18.7-bookworm
+    restart: unless-stopped
+    env_file:
+      - ${POSTGRES_ENV_FILE:-/etc/psyduck/postgres.env}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - internal
+
+networks:
+  internal:
+    driver: bridge
+
+volumes:
+  api_media:
+  postgres_data:

@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "cd ../.. && pnpm exec turbo run build --filter=@psyduck/web...",
+  "git": {
+    "deploymentEnabled": false
+  }
+}

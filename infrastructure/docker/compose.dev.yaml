@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:18.7-bookworm
+    environment:
+      POSTGRES_DB: psyduck
+      POSTGRES_USER: psyduck
+      POSTGRES_PASSWORD: local-psyduck
+    ports:
+      - "127.0.0.1:${POSTGRES_DEV_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "psyduck", "-d", "psyduck"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+
+volumes:
+  postgres-data:

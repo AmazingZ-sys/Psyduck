@@ -1,0 +1,201 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, Typecheck, Unit Tests, Build & E2E Smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      APP_RELEASE_VERSION: "0.0.0-ci"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Enable the pinned pnpm version
+        run: |
+          corepack enable pnpm
+          corepack install
+          node --version
+          pnpm --version
+          test "$(node --version)" = "v$(cat .nvmrc)"
+          test "$(pnpm --version)" = "12.26.0"
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Set the build-time API origin for the smoke test
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from "node:fs";
+          import { createServer } from "node:net";
+
+          const server = createServer();
+          server.listen(0, "127.0.0.1", () => {
+            const { port } = server.address();
+            appendFileSync(process.env.GITHUB_ENV, `API_ORIGIN=http://127.0.0.1:${port}\n`);
+            server.close();
+          });
+          NODE
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Check formatting
+        run: pnpm format:check
+
+      - name: Check shell script syntax
+        run: |
+          bash -n infrastructure/scripts/deploy-api.sh
+          bash -n infrastructure/scripts/rollback-api.sh
+          bash -n infrastructure/scripts/vps-update-api.sh
+          bash -n infrastructure/scripts/vps-rollback-api.sh
+
+      - name: Run unit and API contract tests
+        run: pnpm test
+
+      - name: Build production applications (Next.js + Hono)
+        run: pnpm build
+
+      - name: Install the Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run production smoke tests
+        run: pnpm test:e2e
+
+      - name: Retain browser test evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-results
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  api-db-integration:
+    name: PostgreSQL Migration, Compatibility & API Integration Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18.7-bookworm
+        env:
+          POSTGRES_USER: psyduck_ci
+          POSTGRES_PASSWORD: ci_ephemeral_only_password_918273
+          POSTGRES_DB: psyduck_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U psyduck_ci -d psyduck_ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DATABASE_URL: postgresql://psyduck_ci:ci_ephemeral_only_password_918273@127.0.0.1:5432/psyduck_ci
+      TEST_DATABASE_URL: postgresql://psyduck_ci:ci_ephemeral_only_password_918273@127.0.0.1:5432/psyduck_ci
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Enable the pinned pnpm version
+        run: |
+          corepack enable pnpm
+          corepack install
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build database and API packages
+        run: pnpm --filter '@psyduck/api...' run build
+
+      - name: Verify pre-deploy compatibility, repeatable migrations, and idempotent seed
+        run: |
+          pnpm --filter @psyduck/database check-compat
+          pnpm --filter @psyduck/database migrate
+          pnpm --filter @psyduck/database migrate
+          pnpm --filter @psyduck/database check-compat
+          pnpm --filter @psyduck/database seed
+          pnpm --filter @psyduck/database seed
+
+      - name: Run full real-PostgreSQL API integration suite
+        run: pnpm --filter @psyduck/api test
+
+  docker-build-test:
+    name: Docker Build & Runtime Container Smoke Test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GIT_SHA: ${{ github.sha }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Build API Docker image
+        run: |
+          docker build \
+            --file infrastructure/docker/Dockerfile.api \
+            --build-arg APP_VERSION="0.0.0-ci" \
+            --build-arg VCS_REF="${GIT_SHA}" \
+            --build-arg BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --tag psyduck-api:ci-test \
+            .
+
+      - name: Boot API container and run smoke probe
+        run: |
+          docker run -d --name psyduck-api-ci \
+            -p 127.0.0.1:14000:4000 \
+            -e NODE_ENV=production \
+            -e DEPLOYMENT_ENV=staging \
+            -e APP_ORIGIN=https://ci-smoke.invalid \
+            psyduck-api:ci-test
+          trap 'docker logs psyduck-api-ci || true; docker rm -f psyduck-api-ci || true' EXIT
+          for _ in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:14000/healthz >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          node infrastructure/scripts/smoke-test.mjs \
+            --api-url http://127.0.0.1:14000 \
+            --expected-version 0.0.0-ci \
+            --no-require-db
