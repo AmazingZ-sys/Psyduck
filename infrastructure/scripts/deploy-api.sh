@@ -192,12 +192,11 @@ else
 fi
 
 if command -v node >/dev/null 2>&1; then
-  node "${SCRIPT_DIR}/validate-prod-env.mjs" --env-file "${API_ENV_FILE}" --mode "${ENV_MODE}"
+  node "${SCRIPT_DIR}/validate-prod-env.mjs" --file "${API_ENV_FILE}" --mode "${ENV_MODE}"
 else
-  docker run --rm --entrypoint node \
+  docker run --rm -i --entrypoint node \
     -v "${SCRIPT_DIR}/validate-prod-env.mjs:/tmp/validate-prod-env.mjs:ro" \
-    -v "${API_ENV_FILE}:/tmp/api.env:ro" \
-    "${API_IMAGE_REF}" /tmp/validate-prod-env.mjs --env-file /tmp/api.env --mode "${ENV_MODE}"
+    "${API_IMAGE_REF}" /tmp/validate-prod-env.mjs --stdin --mode "${ENV_MODE}" < "${API_ENV_FILE}"
 fi
 
 if [[ "${LOCAL_DB}" == "true" ]]; then

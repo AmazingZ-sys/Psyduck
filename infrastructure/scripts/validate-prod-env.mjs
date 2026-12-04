@@ -16,12 +16,14 @@ const FORBIDDEN_PATTERNS = [
 ];
 
 function parseArgs(argv) {
-  const result = { envFile: "", mode: "production" };
+  const result = { envFile: "", useStdin: false, mode: "production" };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === "--env-file" && argv[i + 1]) {
+    if ((arg === "--env-file" || arg === "--file") && argv[i + 1]) {
       result.envFile = argv[i + 1];
       i += 1;
+    } else if (arg === "--stdin") {
+      result.useStdin = true;
     } else if (arg === "--mode" && argv[i + 1]) {
       result.mode = argv[i + 1];
       i += 1;
@@ -184,9 +186,11 @@ function validate(vars, mode) {
   return errors;
 }
 
-const { envFile, mode } = parseArgs(process.argv.slice(2));
-if (!envFile) {
-  console.error("Usage: validate-prod-env.mjs --env-file <path> [--mode production|staging]");
+const { envFile, useStdin, mode } = parseArgs(process.argv.slice(2));
+if (!envFile && !useStdin) {
+  console.error(
+    "Usage: validate-prod-env.mjs (--env-file <path> | --stdin) [--mode production|staging]",
+  );
   process.exit(1);
 }
 if (mode !== "production" && mode !== "staging") {
@@ -196,10 +200,10 @@ if (mode !== "production" && mode !== "staging") {
 
 let content;
 try {
-  content = readFileSync(envFile, "utf8");
+  content = useStdin ? readFileSync(0, "utf8") : readFileSync(envFile, "utf8");
 } catch (error) {
   console.error(
-    `Cannot read env file ${envFile}: ${error instanceof Error ? error.message : String(error)}`,
+    `Cannot read env source ${useStdin ? "stdin" : envFile}: ${error instanceof Error ? error.message : String(error)}`,
   );
   process.exit(1);
 }
