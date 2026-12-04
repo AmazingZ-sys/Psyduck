@@ -68,12 +68,12 @@ export function GsapHeroEntrance({
       if (!items || items.length === 0) return;
       gsap.fromTo(
         items,
-        { opacity: 0.01, y: 20 },
+        { opacity: 0.45, y: 10 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.68,
-          stagger: 0.08,
+          duration: 0.36,
+          stagger: 0.04,
           ease: "power3.out",
           clearProps: "transform,opacity",
         },

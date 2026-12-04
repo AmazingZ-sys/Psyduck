@@ -1,6 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Briefcase, Code2, FileText, Mail, MapPin } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Briefcase,
+  Code2,
+  FileText,
+  GraduationCap,
+  Mail,
+  MapPin,
+} from "lucide-react";
 import { buildBreadcrumbJsonLd, buildProfilePageJsonLd, createPageMetadata } from "@psyduck/seo";
 import {
   getPublicExperiencesData,
@@ -24,6 +33,7 @@ import {
   ProjectShowcaseCard,
   SectionHeader,
 } from "@/features/public/components/PublicPrimitives";
+import { RESUME_EDUCATION, RESUME_STRENGTHS } from "@/features/public/data/resume-content";
 import {
   FALLBACK_BRAND,
   formatExperiencePeriod,
@@ -73,6 +83,7 @@ export default async function AboutPage() {
   const headline = profile?.headline?.trim() || FALLBACK_BRAND.headline;
   const bio = profile?.bio?.trim() || FALLBACK_BRAND.bio;
   const links = mergePublicLinks(profile, settings);
+  const isResumeOwner = displayName === "林志";
 
   const groupedSkills = new Map<string, typeof skillsResult.data>();
   for (const skill of skillsResult.data) {
@@ -235,6 +246,61 @@ export default async function AboutPage() {
           </div>
         </GsapHeroEntrance>
       </section>
+
+      {/* Core Personal Strengths & Education (Resume Owner) */}
+      {isResumeOwner ? (
+        <section className="border-b border-[var(--border-subtle)] bg-[var(--surface-elevated)] py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <GsapScrollText>
+              <SectionHeader
+                eyebrow="CORE STRENGTHS"
+                title="核心个人优势与教育背景"
+                description="覆盖 Web 全栈、多端跨平台架构、Node.js / Python 闭环工程与 AI Agent 落地的核心竞争力。"
+              />
+            </GsapScrollText>
+
+            <GsapCardStagger className="mt-10 grid gap-5 md:grid-cols-2">
+              {RESUME_STRENGTHS.map((item) => (
+                <div key={item.index} data-gsap-card>
+                  <SpotlightCard className="h-full rounded-3xl p-6">
+                    <div className="relative z-10 space-y-2.5">
+                      <span className="font-mono text-xs font-medium text-primary">
+                        {item.index} · ADVANTAGE
+                      </span>
+                      <h3 className="text-lg font-semibold text-foreground">{item.title}</h3>
+                      <p className="text-sm leading-relaxed text-muted-foreground">
+                        {item.description}
+                      </p>
+                    </div>
+                  </SpotlightCard>
+                </div>
+              ))}
+            </GsapCardStagger>
+
+            <div className="mt-6">
+              <SpotlightCard className="rounded-3xl p-6 sm:p-8">
+                <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-1">
+                    <p className="inline-flex items-center gap-2 font-mono text-xs text-primary">
+                      <GraduationCap className="h-4 w-4" />
+                      <span>EDUCATION · 教育经历</span>
+                    </p>
+                    <h3 className="text-lg font-semibold text-foreground">
+                      {RESUME_EDUCATION.school} ｜ {RESUME_EDUCATION.major}
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      {RESUME_EDUCATION.degree} · {RESUME_EDUCATION.location}
+                    </p>
+                  </div>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {RESUME_EDUCATION.period}
+                  </span>
+                </div>
+              </SpotlightCard>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {/* Full Experience Timeline */}
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">

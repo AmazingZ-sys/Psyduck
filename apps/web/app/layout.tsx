@@ -19,8 +19,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = createPageMetadata({
-  title: "Personal Brand Platform",
-  description: "全栈软件工程与产品设计个人品牌作品集、技术博客与在线简历。",
+  title: "林志 · 全栈开发工程师（Web / Node.js / AI 应用方向）",
+  description:
+    "林志的个人作品集、系统架构案例与在线简历：7 年全栈与多端研发经验，涵盖千万级用户 AI 简历平台、多端统一架构、Electron 桌面端与密码学微服务实践。",
   indexable: false,
 });
 

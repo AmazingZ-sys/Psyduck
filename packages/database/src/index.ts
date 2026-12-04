@@ -20,4 +20,5 @@ export {
 } from "./migration-meta.js";
 export { runMigrations, type MigrationRunResult } from "./migrate.js";
 export { seedDatabase, type SeedOptions, type SeedResult } from "./seed.js";
+export { seedResumeContent, type SeedResumeResult } from "./seed-resume.js";
 export * from "./schema/index.js";

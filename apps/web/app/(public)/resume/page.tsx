@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, Download, Mail, MapPin } from "lucide-react";
+import { ArrowUpRight, Download, GraduationCap, Mail, MapPin, Phone } from "lucide-react";
 import { buildBreadcrumbJsonLd, buildProfilePageJsonLd, createPageMetadata } from "@psyduck/seo";
 import {
   getPublicExperiencesData,
@@ -14,6 +14,11 @@ import {
 import { JsonLdScript } from "@/features/public/components/JsonLdScript";
 import { PrintResumeButton } from "@/features/public/components/MotionPrimitives";
 import { BreadcrumbNav, EmptyStateCard } from "@/features/public/components/PublicPrimitives";
+import {
+  RESUME_EDUCATION,
+  RESUME_META,
+  RESUME_STRENGTHS,
+} from "@/features/public/data/resume-content";
 import {
   FALLBACK_BRAND,
   formatExperiencePeriod,
@@ -59,6 +64,7 @@ export default async function ResumePage() {
   const displayName = profile?.displayName?.trim() || FALLBACK_BRAND.displayName;
   const headline = profile?.headline?.trim() || FALLBACK_BRAND.headline;
   const links = mergePublicLinks(profile, settings);
+  const isResumeOwner = displayName === "林志";
 
   const groupedSkills = new Map<string, typeof skillsResult.data>();
   for (const skill of skillsResult.data) {
@@ -153,6 +159,15 @@ export default async function ResumePage() {
                     <span>{profile.locationLabel}</span>
                   </span>
                 ) : null}
+                {isResumeOwner ? (
+                  <a
+                    href={`tel:${RESUME_META.phone.replace(/-/g, "")}`}
+                    className="inline-flex items-center gap-1.5 font-mono hover:text-primary"
+                  >
+                    <Phone className="h-3.5 w-3.5 text-primary" />
+                    <span>{RESUME_META.phone}</span>
+                  </a>
+                ) : null}
                 {profile?.publicEmail ? (
                   <a
                     href={`mailto:${profile.publicEmail}`}
@@ -192,6 +207,32 @@ export default async function ResumePage() {
                       <p key={idx}>{p}</p>
                     ))}
                   </div>
+                </section>
+              ) : null}
+
+              {/* Personal Strengths */}
+              {isResumeOwner ? (
+                <section aria-labelledby="resume-strengths">
+                  <h2
+                    id="resume-strengths"
+                    className="mb-4 font-mono text-xs font-semibold tracking-[0.18em] text-primary uppercase"
+                  >
+                    个人优势 · STRENGTHS
+                  </h2>
+                  <ul className="space-y-2.5 text-sm leading-relaxed text-foreground/90">
+                    {RESUME_STRENGTHS.map((item) => (
+                      <li key={item.index} className="flex gap-2.5">
+                        <span
+                          aria-hidden="true"
+                          className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
+                        />
+                        <span>
+                          <strong className="font-semibold text-foreground">{item.title}：</strong>
+                          {item.description}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 </section>
               ) : null}
 
@@ -325,6 +366,33 @@ export default async function ResumePage() {
                         </p>
                       </div>
                     ))}
+                  </div>
+                </section>
+              ) : null}
+
+              {/* Education */}
+              {isResumeOwner ? (
+                <section aria-labelledby="resume-education">
+                  <h2
+                    id="resume-education"
+                    className="mb-4 font-mono text-xs font-semibold tracking-[0.18em] text-primary uppercase"
+                  >
+                    教育经历 · EDUCATION
+                  </h2>
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4">
+                    <div className="space-y-1">
+                      <h3 className="inline-flex items-center gap-2 text-base font-semibold text-foreground">
+                        <GraduationCap className="h-4 w-4 text-primary" />
+                        <span>{RESUME_EDUCATION.school}</span>
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        {RESUME_EDUCATION.major} ｜ {RESUME_EDUCATION.degree} ｜{" "}
+                        {RESUME_EDUCATION.location}
+                      </p>
+                    </div>
+                    <span className="font-mono text-xs text-muted-foreground">
+                      {RESUME_EDUCATION.period}
+                    </span>
                   </div>
                 </section>
               ) : null}

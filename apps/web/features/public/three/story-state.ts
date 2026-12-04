@@ -1,6 +1,6 @@
 export interface DeviceStoryState {
   progress: number;
-  // Laptop kinematics
+  // Laptop kinematics (MacBook Pro 16" Space Black)
   laptopLidAngle: number;
   laptopPosX: number;
   laptopPosY: number;
@@ -8,9 +8,9 @@ export interface DeviceStoryState {
   laptopRotX: number;
   laptopRotY: number;
   laptopScale: number;
-  // Screen blend: 0 = Project Overview, 1 = Architecture Telemetry, 2 = Secondary Showcase
+  // Screen blend: 0 = Featured Case Overview, 1 = Fullscreen Architecture View, 2 = Secondary Case
   screenPhase: number;
-  // Phone kinematics
+  // Phone kinematics (iPhone 18 Pro Max 2026)
   phonePosX: number;
   phonePosY: number;
   phonePosZ: number;
@@ -24,6 +24,7 @@ export interface DeviceStoryState {
   cameraZ: number;
   cameraLookX: number;
   cameraLookY: number;
+  cameraLookZ: number;
   // Subtle pointer parallax target
   pointerX: number;
   pointerY: number;
@@ -32,26 +33,27 @@ export interface DeviceStoryState {
 export function createInitialStoryState(): DeviceStoryState {
   return {
     progress: 0,
-    laptopLidAngle: Math.PI * 0.485,
+    laptopLidAngle: Math.PI * 0.494,
     laptopPosX: 0,
-    laptopPosY: -0.18,
+    laptopPosY: -0.26,
     laptopPosZ: 0,
-    laptopRotX: 0.24,
-    laptopRotY: -0.34,
+    laptopRotX: 0.28,
+    laptopRotY: -0.38,
     laptopScale: 0.92,
     screenPhase: 0,
-    phonePosX: 2.1,
-    phonePosY: -2.8,
-    phonePosZ: 0.45,
-    phoneRotX: 0.2,
-    phoneRotY: -0.85,
-    phoneScale: 0.68,
+    phonePosX: 0.25,
+    phonePosY: -3.2,
+    phonePosZ: 0.65,
+    phoneRotX: 0.14,
+    phoneRotY: Math.PI * 0.95,
+    phoneScale: 0.82,
     phoneVisible: 0,
     cameraX: 0,
-    cameraY: 1.35,
-    cameraZ: 6.35,
+    cameraY: 1.28,
+    cameraZ: 6.1,
     cameraLookX: 0,
-    cameraLookY: 0.14,
+    cameraLookY: 0.08,
+    cameraLookZ: 0,
     pointerX: 0,
     pointerY: 0,
   };
@@ -69,39 +71,39 @@ export interface StoryChapter {
 export const STORY_CHAPTERS: readonly StoryChapter[] = [
   {
     index: "01",
-    eyebrow: "UNIBODY PRECISION",
-    title: "悬浮登场，机身随滚动展开",
+    eyebrow: "MACBOOK PRO 16 · SPACE BLACK",
+    title: "全屏展开，深空黑铝金属机身登场",
     description:
-      "精密铝金属机身在暗室灯光中轻盈悬浮；随着滚动推进，铰链围绕轴线展开，摄像机自然推进至黄金观影视角。",
-    targetProgress: 0.12,
-    screenLabel: "Studio Standby",
+      "随滚动直接平滑展开至全屏影院视口；精密 CNC 铝金属机身与全接口轮廓在暗室柔光中缓缓舒展。",
+    targetProgress: 0.08,
+    screenLabel: "MacBook Pro 展开",
   },
   {
     index: "02",
-    eyebrow: "LIVE PRODUCT SCREEN",
-    title: "屏幕内容与真实项目数据联动",
+    eyebrow: "LIQUID RETINA XDR · FULLSCREEN DIVE",
+    title: "推进至全屏视网膜画面，直览全栈架构",
     description:
-      "3D 显示面直接承载已审核发布的项目封面、角色范围与技术栈，滚动中平滑切换架构规格与可观测视图。",
+      "开盖唤醒 Liquid Retina XDR 刘海屏并顺滑推近至全屏视野，完整呈现 WonderAI 流式引擎、PDF 单一事实源与多端架构。",
     targetProgress: 0.48,
-    screenLabel: "Architecture View",
+    screenLabel: "全屏架构视窗",
   },
   {
     index: "03",
-    eyebrow: "SEAMLESS HANDOFF",
-    title: "滚动转场至钛金属移动设备",
+    eyebrow: "IPHONE 18 PRO MAX · CAMERA PLATEAU",
+    title: "转场 iPhone 18 Pro Max，360° 洞察多端体验",
     description:
-      "笔记本退居侧景，倒角手机自下而上切入焦点，完整呈现桌面端与 390px 移动端的统一设计语言。",
-    targetProgress: 0.78,
-    screenLabel: "Mobile Responsive",
+      "展示 2026 标志性全宽横向相机平台与 48MP 三摄光学系统，旋转切入 6.9 英寸超窄边框屏呈现 UniApp 3 与鸿蒙 NEXT 移动体验。",
+    targetProgress: 0.76,
+    screenLabel: "iPhone 18 Pro Max",
   },
   {
     index: "04",
-    eyebrow: "DUAL-DEVICE SYNERGY",
-    title: "双设备定格，自然衔接到作品集",
+    eyebrow: "APPLE ECOSYSTEM · DUAL LOCKUP",
+    title: "双机合镜定格，自然衔接代表工程案例",
     description:
-      "桌面与移动双端完成最终合镜并顺滑解除 Pin 固定，继续原生纵向滚动进入全部精选工程案例。",
-    targetProgress: 0.96,
-    screenLabel: "Dual-Device Lockup",
+      "MacBook Pro 与 iPhone 18 Pro Max 完成生态合镜并顺滑释放全屏固定，无缝衔接下方精选全栈作品与架构细节。",
+    targetProgress: 0.95,
+    screenLabel: "双机生态合镜",
   },
 ] as const;
 

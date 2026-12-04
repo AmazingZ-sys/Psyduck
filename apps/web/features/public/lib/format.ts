@@ -15,11 +15,12 @@ export const DEFAULT_NAVIGATION: NavItem[] = [
 ];
 
 export const FALLBACK_BRAND = {
-  siteName: "Personal Brand Platform",
-  siteDescription: "聚焦现代全栈工程、产品级交互体验与高可靠系统架构的个人作品集与技术写作空间。",
-  displayName: "Personal Brand Platform",
-  headline: "全栈软件工程师 · 产品体验与系统架构实践者",
-  bio: "专注于高性能 Web 应用、端到端类型安全架构、设计系统与工程化交付。当前站点尚未发布个人资料草稿，请通过管理后台发布公开资料以展示完整个人简介。",
+  siteName: "林志 · Full-Stack",
+  siteDescription:
+    "林志（全栈开发工程师 · Web / Node.js / AI 应用方向）的个人作品集、架构案例与在线简历。",
+  displayName: "林志",
+  headline: "全栈开发工程师（Web / Node.js / AI 应用方向）",
+  bio: "7 年全栈与多端研发经验，长期负责千万级用户产品核心链路，深耕 Vue/React、Node.js、Python、AI Agent 流式编排、Electron 桌面端及鸿蒙 NEXT 跨端架构落地。",
 };
 
 export function resolveSiteName(

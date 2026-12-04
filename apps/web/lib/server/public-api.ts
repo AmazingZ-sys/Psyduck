@@ -15,6 +15,22 @@ import {
 } from "@psyduck/contracts";
 import { normalizeSiteUrl } from "@psyduck/seo";
 import { z } from "zod";
+import {
+  filterResumePosts,
+  filterResumeProjects,
+  getResumePostBySlug,
+  getResumeProjectBySlug,
+  getResumeRelatedPosts,
+  RESUME_EXPERIENCES,
+  RESUME_POST_CATEGORIES,
+  RESUME_POST_DETAILS,
+  RESUME_POST_TAGS,
+  RESUME_PROFILE,
+  RESUME_PROJECT_CATEGORIES,
+  RESUME_PROJECT_DETAILS,
+  RESUME_SETTINGS,
+  RESUME_SKILLS,
+} from "@/features/public/data/resume-content";
 
 export type PublicProfile = z.infer<typeof publicProfileSchema>;
 export type PublicSettings = z.infer<typeof publicSettingsSchema>;
@@ -103,7 +119,7 @@ async function fetchPublicJson<TSchema extends z.ZodType>(
   try {
     response = await fetch(url, init);
   } catch {
-    // Allow static builds and standalone web-only previews to render graceful empty states.
+    // Allow static builds and standalone web-only previews to render graceful built-in resume content.
     return { kind: "degraded" };
   }
 
@@ -167,18 +183,36 @@ const projectsPaginated = paginatedEnvelope(publicProjectListItemSchema);
 const postsPaginated = paginatedEnvelope(publicPostListItemSchema);
 const taxonomyPaginated = paginatedEnvelope(publicTaxonomySchema);
 
+const hasPublishedCmsProjects = cache(async (): Promise<boolean> => {
+  const probe = await fetchPublicJson(
+    "/api/v1/public/projects?page=1&pageSize=1",
+    projectsPaginated,
+    {
+      tags: ["projects"],
+    },
+  );
+  return probe.kind === "ok" && probe.value.pagination.total > 0;
+});
+
+const hasPublishedCmsPosts = cache(async (): Promise<boolean> => {
+  const probe = await fetchPublicJson("/api/v1/public/posts?page=1&pageSize=1", postsPaginated, {
+    tags: ["posts"],
+  });
+  return probe.kind === "ok" && probe.value.pagination.total > 0;
+});
+
 export const getPublicSettingsData = cache(async (): Promise<PublicSettings | null> => {
   const result = await fetchPublicJson("/api/v1/public/settings", settingsEnvelope, {
     tags: ["settings"],
   });
-  return result.kind === "ok" ? result.value.data : null;
+  return result.kind === "ok" ? result.value.data : RESUME_SETTINGS;
 });
 
 export const getPublicProfileData = cache(async (): Promise<PublicProfile | null> => {
   const result = await fetchPublicJson("/api/v1/public/profile", profileEnvelope, {
     tags: ["profile"],
   });
-  return result.kind === "ok" ? result.value.data : null;
+  return result.kind === "ok" ? result.value.data : RESUME_PROFILE;
 });
 
 export const getPublicExperiencesData = cache(
@@ -190,14 +224,15 @@ export const getPublicExperiencesData = cache(
       experiencesPaginated,
       { tags: ["experiences"] },
     );
-    if (result.kind !== "ok") {
-      return {
-        data: [],
-        pagination: { page, pageSize: clampedSize, total: 0 },
-        degraded: result.kind === "degraded",
-      };
+    if (result.kind === "ok" && result.value.pagination.total > 0) {
+      return { ...result.value, degraded: false };
     }
-    return { ...result.value, degraded: false };
+    const start = (page - 1) * clampedSize;
+    return {
+      data: RESUME_EXPERIENCES.slice(start, start + clampedSize),
+      pagination: { page, pageSize: clampedSize, total: RESUME_EXPERIENCES.length },
+      degraded: result.kind === "degraded",
+    };
   },
 );
 
@@ -216,14 +251,18 @@ export const getPublicSkillsData = cache(
       skillsPaginated,
       { tags: ["skills"] },
     );
-    if (result.kind !== "ok") {
-      return {
-        data: [],
-        pagination: { page, pageSize, total: 0 },
-        degraded: result.kind === "degraded",
-      };
+    if (result.kind === "ok" && result.value.pagination.total > 0) {
+      return { ...result.value, degraded: false };
     }
-    return { ...result.value, degraded: false };
+    const filtered = options?.group
+      ? RESUME_SKILLS.filter((s) => s.group === options.group)
+      : RESUME_SKILLS;
+    const start = (page - 1) * pageSize;
+    return {
+      data: filtered.slice(start, start + pageSize),
+      pagination: { page, pageSize, total: filtered.length },
+      degraded: result.kind === "degraded",
+    };
   },
 );
 
@@ -250,14 +289,21 @@ export async function getPublicProjectsData(options?: {
       noStore: options?.noStore ?? hasDynamicFilters,
     },
   );
-  if (result.kind !== "ok") {
-    return {
-      data: [],
-      pagination: { page, pageSize, total: 0 },
-      degraded: result.kind === "degraded",
-    };
+  if (result.kind === "ok" && result.value.data.length > 0) {
+    return { ...result.value, degraded: false };
   }
-  return { ...result.value, degraded: false };
+  if (result.kind === "ok" && (await hasPublishedCmsProjects())) {
+    return { ...result.value, degraded: false };
+  }
+  return {
+    ...filterResumeProjects({
+      category: options?.category,
+      featured: options?.featured,
+      page,
+      pageSize,
+    }),
+    degraded: result.kind === "degraded",
+  };
 }
 
 export const getPublicProjectDetailData = cache(
@@ -268,7 +314,13 @@ export const getPublicProjectDetailData = cache(
       projectDetailEnvelope,
       { tags: ["projects", `project:${slug}`, "taxonomy"] },
     );
-    return result.kind === "ok" ? result.value.data : null;
+    if (result.kind === "ok") {
+      return result.value.data;
+    }
+    if (await hasPublishedCmsProjects()) {
+      return null;
+    }
+    return getResumeProjectBySlug(slug);
   },
 );
 
@@ -293,14 +345,22 @@ export async function getPublicPostsData(options?: {
     tags: ["posts", "profile", "taxonomy"],
     noStore: options?.noStore ?? hasDynamicFilters,
   });
-  if (result.kind !== "ok") {
-    return {
-      data: [],
-      pagination: { page, pageSize, total: 0 },
-      degraded: result.kind === "degraded",
-    };
+  if (result.kind === "ok" && result.value.data.length > 0) {
+    return { ...result.value, degraded: false };
   }
-  return { ...result.value, degraded: false };
+  if (result.kind === "ok" && (await hasPublishedCmsPosts())) {
+    return { ...result.value, degraded: false };
+  }
+  return {
+    ...filterResumePosts({
+      category: options?.category,
+      tag: options?.tag,
+      featured: options?.featured,
+      page,
+      pageSize,
+    }),
+    degraded: result.kind === "degraded",
+  };
 }
 
 export const getPublicPostDetailData = cache(
@@ -311,7 +371,13 @@ export const getPublicPostDetailData = cache(
       postDetailEnvelope,
       { tags: ["posts", `post:${slug}`, "profile", "taxonomy"] },
     );
-    return result.kind === "ok" ? result.value.data : null;
+    if (result.kind === "ok") {
+      return result.value.data;
+    }
+    if (await hasPublishedCmsPosts()) {
+      return null;
+    }
+    return getResumePostBySlug(slug);
   },
 );
 
@@ -323,7 +389,13 @@ export const getPublicRelatedPostsData = cache(
       relatedPostsEnvelope,
       { tags: ["posts", `post:${slug}`, "profile"] },
     );
-    return result.kind === "ok" ? result.value.data : [];
+    if (result.kind === "ok") {
+      return result.value.data;
+    }
+    if (await hasPublishedCmsPosts()) {
+      return [];
+    }
+    return getResumeRelatedPosts(slug, limit);
   },
 );
 
@@ -335,7 +407,24 @@ export const getPublicTaxonomiesData = cache(
       taxonomyPaginated,
       { tags: ["taxonomy"] },
     );
-    return result.kind === "ok" ? result.value.data : [];
+    if (result.kind === "ok" && result.value.data.length > 0) {
+      return result.value.data;
+    }
+    const hasCms =
+      scope === "project" ? await hasPublishedCmsProjects() : await hasPublishedCmsPosts();
+    if (hasCms) {
+      return [];
+    }
+    if (scope === "project" && kind === "categories") {
+      return RESUME_PROJECT_CATEGORIES;
+    }
+    if (scope === "post" && kind === "categories") {
+      return RESUME_POST_CATEGORIES;
+    }
+    if (scope === "post" && kind === "tags") {
+      return RESUME_POST_TAGS;
+    }
+    return [];
   },
 );
 
@@ -355,5 +444,19 @@ export async function getPublicSitemapEntries(): Promise<PublicSitemapItem[]> {
     cursor = result.value.nextCursor;
     if (!cursor) break;
   }
-  return collected;
+  if (collected.length > 0) {
+    return collected;
+  }
+  return [
+    ...RESUME_PROJECT_DETAILS.map((p) => ({
+      kind: "project" as const,
+      slug: p.slug,
+      lastModified: p.updatedAt,
+    })),
+    ...RESUME_POST_DETAILS.map((p) => ({
+      kind: "post" as const,
+      slug: p.slug,
+      lastModified: p.updatedAt,
+    })),
+  ];
 }

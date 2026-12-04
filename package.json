@@ -17,6 +17,7 @@
     "db:check-compat": "pnpm --filter @psyduck/database build && pnpm --filter @psyduck/database check-compat",
     "db:migrate": "pnpm --filter @psyduck/database build && pnpm --filter @psyduck/database migrate",
     "db:seed": "pnpm --filter @psyduck/database build && pnpm --filter @psyduck/database seed",
+    "db:seed:resume": "pnpm --filter @psyduck/database build && pnpm --filter @psyduck/database seed:resume",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "turbo run typecheck && tsc --project tsconfig.json",
     "format": "prettier --write .",

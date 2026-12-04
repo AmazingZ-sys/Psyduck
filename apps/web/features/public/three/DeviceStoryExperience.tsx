@@ -16,6 +16,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowDown, ArrowUpRight, Sparkles } from "lucide-react";
 import type { PublicProjectListItem } from "@/lib/server/public-api";
 import { DeviceStoryCanvas } from "./DeviceStoryScene";
+import type { PhoneFinish } from "./PhoneModel";
 import { StaticDevicePoster } from "./StaticDevicePoster";
 import { createInitialStoryState, getChapterIndexForProgress, STORY_CHAPTERS } from "./story-state";
 
@@ -47,6 +48,12 @@ export interface DeviceStoryExperienceProps {
   onPermanentFailure: () => void;
 }
 
+const FINISH_OPTIONS: ReadonlyArray<{ id: PhoneFinish; label: string; swatch: string }> = [
+  { id: "burgundy", label: "酒红", swatch: "#7c2e41" },
+  { id: "black", label: "深黑", swatch: "#2c313b" },
+  { id: "glacier", label: "冰蓝", swatch: "#9cb6ce" },
+];
+
 export default function DeviceStoryExperience({
   projects,
   ownerName,
@@ -54,6 +61,8 @@ export default function DeviceStoryExperience({
 }: DeviceStoryExperienceProps) {
   const containerRef = useRef<HTMLElement | null>(null);
   const pinRef = useRef<HTMLDivElement | null>(null);
+  const stageFrameRef = useRef<HTMLDivElement | null>(null);
+  const captionRef = useRef<HTMLDivElement | null>(null);
   const progressBarRef = useRef<HTMLDivElement | null>(null);
   const progressTextRef = useRef<HTMLSpanElement | null>(null);
   const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
@@ -61,11 +70,14 @@ export default function DeviceStoryExperience({
   const storyRef = useRef(createInitialStoryState());
 
   const [activeChapterIdx, setActiveChapterIdx] = useState(0);
+  const [phoneFinish, setPhoneFinish] = useState<PhoneFinish>("burgundy");
   const [canvasReady, setCanvasReady] = useState(false);
   const [inViewport, setInViewport] = useState(true);
   const [docVisible, setDocVisible] = useState(true);
 
   const primaryProject = projects[0] ?? null;
+  const secondaryProject = projects[1] ?? primaryProject;
+  const activeProject = activeChapterIdx >= 2 ? secondaryProject : primaryProject;
   const activeChapter = STORY_CHAPTERS[activeChapterIdx] ?? STORY_CHAPTERS[0];
 
   const handleRegisterInvalidate = useCallback((fn: () => void) => {
@@ -94,28 +106,34 @@ export default function DeviceStoryExperience({
     };
   }, []);
 
-  // Master GSAP Timeline + ScrollTrigger (100% synchronized with scroll progress)
+  // Master Apple Full-Screen Expansion GSAP Timeline + ScrollTrigger
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
 
       mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
         const pinEl = pinRef.current;
-        if (!pinEl) return;
+        const stageEl = stageFrameRef.current;
+        if (!pinEl || !stageEl) return;
 
-        // Reset initial keyframes cleanly
         Object.assign(storyRef.current, createInitialStoryState());
         const state = storyRef.current;
+
+        // Initial inset sculptural frame before Apple-style expansion to 100vw x 100vh
+        gsap.set(stageEl, {
+          scale: 0.91,
+          borderRadius: 36,
+        });
 
         const timeline = gsap.timeline({
           defaults: { ease: "power2.inOut" },
           scrollTrigger: {
             trigger: pinEl,
-            start: "top 72px",
-            end: "+=220%",
+            start: "top top",
+            end: "+=340%",
             pin: true,
             pinSpacing: true,
-            scrub: 0.65,
+            scrub: 0.72,
             anticipatePin: 1,
             invalidateOnRefresh: true,
             onUpdate: (self) => {
@@ -135,108 +153,164 @@ export default function DeviceStoryExperience({
 
         scrollTriggerRef.current = timeline.scrollTrigger ?? null;
 
-        // Beat 1 (0.00 -> 0.18): Hovering closed laptop glides forward & camera approaches
+        // Beat 0 -> 1 (0.00 -> 0.14): Apple signature stage expands directly into edge-to-edge 100% fullscreen
         timeline.to(
-          state,
+          stageEl,
           {
-            laptopPosY: -0.24,
-            laptopRotY: -0.22,
-            laptopRotX: 0.15,
-            laptopScale: 0.98,
-            cameraY: 1.18,
-            cameraZ: 5.65,
-            duration: 0.18,
+            scale: 1,
+            borderRadius: 0,
+            duration: 0.12,
+            ease: "power2.out",
           },
           0,
         );
 
-        // Beat 2 (0.18 -> 0.44): Precision hinge opens laptop lid & illuminates Featured Project #1
         timeline.to(
           state,
           {
-            laptopLidAngle: -0.16,
-            laptopPosY: -0.34,
-            laptopRotY: -0.12,
-            laptopRotX: 0.08,
-            laptopScale: 1.03,
-            cameraX: 0.18,
-            cameraY: 0.98,
-            cameraZ: 5.05,
-            cameraLookY: 0.28,
-            duration: 0.26,
+            laptopPosY: -0.44,
+            laptopRotY: -0.24,
+            laptopRotX: 0.22,
+            laptopScale: 0.96,
+            cameraY: 1.08,
+            cameraZ: 5.55,
+            cameraLookY: 0.08,
+            duration: 0.14,
           },
-          0.18,
+          0,
         );
 
-        // Beat 3 (0.44 -> 0.65): Camera dollies closer & screen switches cleanly to Architecture Blueprint
+        // Beat 2 (0.14 -> 0.36): MacBook Pro 16" opens cleanly & illuminates Liquid Retina XDR early
+        timeline.to(
+          state,
+          {
+            laptopLidAngle: -0.18,
+            laptopPosY: -0.78,
+            laptopPosZ: 0.12,
+            laptopRotY: -0.12,
+            laptopRotX: 0.06,
+            laptopScale: 0.98,
+            cameraX: 0.08,
+            cameraY: 0.54,
+            cameraZ: 5.05,
+            cameraLookX: 0,
+            cameraLookY: 0.26,
+            cameraLookZ: -0.35,
+            duration: 0.22,
+          },
+          0.14,
+        );
+
+        // Beat 3 (0.36 -> 0.62): Apple Full-Screen Display Dive — XDR screen cleanly centered between top HUD & bottom dock
         timeline.to(
           state,
           {
             screenPhase: 1,
-            laptopPosX: 0.04,
-            laptopPosZ: 0.1,
-            laptopRotY: 0.14,
+            laptopLidAngle: -0.04,
+            laptopPosX: 0,
+            laptopPosY: -0.96,
+            laptopPosZ: 0.42,
+            laptopRotX: 0.0,
+            laptopRotY: 0.0,
             laptopScale: 1.04,
-            cameraX: -0.22,
-            cameraY: 0.88,
-            cameraZ: 4.55,
-            cameraLookX: 0.02,
-            cameraLookY: 0.32,
-            duration: 0.21,
+            cameraX: 0,
+            cameraY: 0.12,
+            cameraZ: 3.88,
+            cameraLookX: 0,
+            cameraLookY: 0.12,
+            cameraLookZ: -0.45,
+            duration: 0.26,
           },
-          0.44,
+          0.36,
         );
 
-        // Beat 4 (0.65 -> 0.86): Scroll transition — laptop glides left, chamfered titanium phone rises into focus
+        // Beat 4A (0.62 -> 0.74): MacBook Pro glides cleanly off-left; iPhone 18 Pro Max rises on right showing rear Camera Plateau
         timeline.to(
           state,
           {
             screenPhase: 2,
-            laptopPosX: -0.92,
-            laptopPosY: -0.32,
-            laptopPosZ: -0.42,
-            laptopRotY: 0.36,
-            laptopScale: 0.74,
+            laptopLidAngle: -0.18,
+            laptopPosX: -5.1,
+            laptopPosY: -0.82,
+            laptopPosZ: -1.8,
+            laptopRotY: 0.52,
+            laptopRotX: 0.05,
+            laptopScale: 0.58,
             phoneVisible: 1,
-            phonePosX: 0.94,
-            phonePosY: 0.06,
-            phonePosZ: 0.48,
-            phoneRotX: -0.04,
-            phoneRotY: -0.26,
-            phoneScale: 0.96,
-            cameraX: 0.18,
-            cameraY: 0.82,
-            cameraZ: 5.55,
-            cameraLookX: 0.12,
-            cameraLookY: 0.18,
-            duration: 0.21,
+            phonePosX: 0.76,
+            phonePosY: -0.04,
+            phonePosZ: 0.46,
+            phoneRotX: -0.03,
+            phoneRotY: Math.PI * 0.86,
+            phoneScale: 0.92,
+            cameraX: 0,
+            cameraY: 0.06,
+            cameraZ: 5.05,
+            cameraLookX: 0,
+            cameraLookY: 0.02,
+            cameraLookZ: 0.35,
+            duration: 0.12,
           },
-          0.65,
+          0.62,
         );
 
-        // Beat 5 (0.86 -> 1.00): Apple keynote dual-device lockup centered cleanly in frame
+        // Beat 4B (0.74 -> 0.86): iPhone 18 Pro Max silky 180° turntable rotation to reveal 6.9" ProMotion OLED display
         timeline.to(
           state,
           {
-            laptopPosX: -0.64,
-            laptopPosY: -0.3,
-            laptopPosZ: -0.18,
-            laptopRotY: 0.22,
-            laptopScale: 0.78,
-            phonePosX: 1.12,
-            phonePosY: 0.04,
-            phonePosZ: 0.38,
+            phonePosX: 0.78,
+            phonePosY: -0.04,
+            phonePosZ: 0.54,
             phoneRotX: -0.02,
-            phoneRotY: -0.2,
-            phoneScale: 0.92,
-            cameraX: 0.08,
-            cameraY: 0.88,
-            cameraZ: 6.15,
+            phoneRotY: -0.22,
+            phoneScale: 0.94,
+            cameraX: 0,
+            cameraY: 0.04,
+            cameraZ: 4.95,
+            cameraLookX: 0,
+            cameraLookY: 0.0,
+            cameraLookZ: 0.45,
+            duration: 0.12,
+          },
+          0.74,
+        );
+
+        // Beat 5 (0.86 -> 1.00): Apple Ecosystem Dual-Device Lockup cleanly below centered headline + graceful release
+        timeline.to(
+          state,
+          {
+            laptopPosX: -0.76,
+            laptopPosY: -0.96,
+            laptopPosZ: -0.12,
+            laptopRotY: 0.22,
+            laptopRotX: 0.06,
+            laptopScale: 0.76,
+            phonePosX: 1.18,
+            phonePosY: -0.32,
+            phonePosZ: 0.42,
+            phoneRotX: -0.02,
+            phoneRotY: -0.24,
+            phoneScale: 0.76,
+            cameraX: 0.04,
+            cameraY: 0.46,
+            cameraZ: 6.4,
             cameraLookX: 0.06,
-            cameraLookY: 0.18,
+            cameraLookY: 0.14,
+            cameraLookZ: 0,
             duration: 0.14,
           },
           0.86,
+        );
+
+        timeline.to(
+          stageEl,
+          {
+            scale: 0.94,
+            borderRadius: 32,
+            duration: 0.08,
+            ease: "power2.in",
+          },
+          0.92,
         );
 
         return () => {
@@ -250,6 +324,17 @@ export default function DeviceStoryExperience({
     },
     { scope: containerRef },
   );
+
+  // Subtle Apple-style typography fade when chapter changes
+  useEffect(() => {
+    const el = captionRef.current;
+    if (!el) return;
+    gsap.fromTo(
+      el,
+      { opacity: 0.25, y: 10 },
+      { opacity: 1, y: 0, duration: 0.38, ease: "power3.out", overwrite: true },
+    );
+  }, [activeChapterIdx]);
 
   function handlePointerMove(event: MouseEvent<HTMLDivElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -281,6 +366,18 @@ export default function DeviceStoryExperience({
     />
   );
 
+  // Per-chapter Apple layout placement to guarantee ZERO text/device overlap on every beat:
+  // 0: Centered-top above closed MacBook Pro
+  // 1: Compact single-line header above zoomed-in XDR display
+  // 2: Left-column vertically centered opposite right-aligned iPhone 18 Pro Max
+  // 3: Compact centered keynote header above dual-device lockup
+  const captionWrapperClass =
+    activeChapterIdx === 2
+      ? "pointer-events-none absolute inset-x-0 top-1/2 z-30 mx-auto max-w-7xl -translate-y-1/2 px-5 sm:px-8"
+      : activeChapterIdx === 1 || activeChapterIdx === 3
+        ? "pointer-events-none absolute inset-x-0 top-[7rem] z-30 mx-auto max-w-7xl px-5 text-center sm:px-8"
+        : "pointer-events-none absolute inset-x-0 top-[8.2rem] z-30 mx-auto max-w-7xl px-5 text-center sm:px-8";
+
   return (
     <WebGLErrorBoundary fallback={staticFallback}>
       <section
@@ -288,49 +385,185 @@ export default function DeviceStoryExperience({
         aria-labelledby="device-showcase-heading"
         data-showcase-mode="webgl-3d"
         data-canvas-ready={canvasReady ? "true" : "false"}
-        className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8"
+        className="relative w-full"
       >
-        <div ref={pinRef} className="w-full">
-          <div className="studio-card overflow-hidden rounded-[2rem] p-6 sm:p-8 lg:p-9">
-            {/* Top header bar with live WebGL badge + skip link */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
-              <div className="flex items-center gap-3">
-                <span className="inline-flex h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
-                <p className="inline-flex items-center gap-2 font-mono text-xs tracking-[0.18em] text-primary uppercase">
+        {/* Full-Viewport Pinned Apple Keynote Stage (100vw x 100vh) */}
+        <div ref={pinRef} className="relative h-screen w-full overflow-hidden bg-background">
+          <div
+            ref={stageFrameRef}
+            onMouseMove={handlePointerMove}
+            onMouseLeave={handlePointerLeave}
+            className="relative h-full w-full overflow-hidden bg-[#04060a] text-white shadow-2xl will-change-transform"
+          >
+            {/* Atmospheric Apple Obsidian Studio Glow */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                backgroundImage:
+                  "radial-gradient(ellipse 68% 48% at 50% 48%, rgba(255, 255, 255, 0.06), transparent 64%), radial-gradient(ellipse 52% 44% at 78% 66%, rgba(145, 56, 82, 0.16), transparent 62%), radial-gradient(ellipse 56% 42% at 22% 28%, rgba(86, 138, 255, 0.10), transparent 60%)",
+              }}
+            />
+
+            {/* Full-Bleed Edge-to-Edge 3D WebGL Canvas */}
+            <div
+              aria-hidden="true"
+              className={`absolute inset-0 z-10 h-full w-full transition-opacity duration-500 ${
+                canvasReady ? "opacity-100" : "opacity-0"
+              }`}
+            >
+              <DeviceStoryCanvas
+                storyRef={storyRef}
+                projects={projects}
+                ownerName={ownerName}
+                activeInViewport={inViewport && docVisible}
+                phoneFinish={phoneFinish}
+                onContextLost={onPermanentFailure}
+                onReady={() => setCanvasReady(true)}
+                onRegisterInvalidate={handleRegisterInvalidate}
+              />
+            </div>
+
+            {/* Subtle top & bottom gradient scrims for crisp floating Apple typography */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 z-20 h-44 bg-gradient-to-b from-[#04060a]/88 via-[#04060a]/42 to-transparent"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-40 bg-gradient-to-t from-[#04060a]/92 via-[#04060a]/48 to-transparent"
+            />
+
+            {/* Initialization badge */}
+            {!canvasReady ? (
+              <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
+                <span className="rounded-full border border-white/15 bg-black/65 px-5 py-2 font-mono text-xs text-white/80 backdrop-blur-md">
+                  正在加载 MacBook Pro · iPhone 18 Pro Max 3D 场景…
+                </span>
+              </div>
+            ) : null}
+
+            {/* Top Floating Apple Keynote HUD (positioned cleanly beneath 64px sticky navbar) */}
+            <div className="absolute inset-x-0 top-[4.65rem] z-30 mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 sm:px-8">
+              <div className="inline-flex items-center gap-2.5 rounded-full border border-white/12 bg-black/45 px-4 py-1.5 backdrop-blur-md">
+                <span className="h-2 w-2 rounded-full bg-[#53e7c3]" aria-hidden="true" />
+                <p className="inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.16em] text-[#53e7c3] uppercase">
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>INTERACTIVE 3D STUDIO · {activeChapter.index} / 04</span>
+                  <span>MACBOOK PRO · IPHONE 18 PRO MAX · {activeChapter.index} / 04</span>
                 </p>
               </div>
 
-              <a
-                href="#featured-projects"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-[var(--border-strong)] hover:text-foreground"
-              >
-                <span>跳过演示，直达作品</span>
-                <ArrowDown className="h-3.5 w-3.5" />
-              </a>
+              <div className="flex items-center gap-2.5">
+                {/* Interactive 2026 iPhone 18 Pro Max Official Finish Switcher */}
+                <div
+                  role="group"
+                  aria-label="iPhone 18 Pro Max 机身配色"
+                  className="hidden items-center gap-1.5 rounded-full border border-white/12 bg-black/45 px-3 py-1 backdrop-blur-md xl:inline-flex"
+                >
+                  <span className="mr-1 font-mono text-[10px] text-white/55">18 PRO MAX</span>
+                  {FINISH_OPTIONS.map((opt) => {
+                    const selected = phoneFinish === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setPhoneFinish(opt.id)}
+                        aria-pressed={selected}
+                        title={`iPhone 18 Pro Max ${opt.label}`}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] transition-all ${
+                          selected
+                            ? "bg-white/15 font-medium text-white ring-1 ring-white/30"
+                            : "text-white/60 hover:text-white"
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="h-2.5 w-2.5 rounded-full ring-1 ring-white/30"
+                          style={{ backgroundColor: opt.swatch }}
+                        />
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <a
+                  href="#featured-projects"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/45 px-3.5 py-1.5 text-xs font-medium text-white/80 backdrop-blur-md transition-colors hover:border-white/30 hover:text-white"
+                >
+                  <span>跳过演示，直达作品</span>
+                  <ArrowDown className="h-3.5 w-3.5" />
+                </a>
+              </div>
             </div>
 
-            <div className="mt-7 grid items-center gap-8 lg:grid-cols-12">
-              {/* Left Semantic Narrative & Synchronized Chapters */}
-              <div className="space-y-5 lg:col-span-5">
-                <div className="space-y-2.5">
-                  <p className="font-mono text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
+            {/* Zero-Overlap Adaptive Apple Editorial Caption */}
+            <div ref={captionRef} className={captionWrapperClass}>
+              {activeChapterIdx === 2 ? (
+                <div className="max-w-md space-y-3 text-left">
+                  <p className="font-mono text-[11px] tracking-[0.2em] text-[#53e7c3] uppercase">
                     {activeChapter.eyebrow}
                   </p>
                   <h2
                     id="device-showcase-heading"
-                    className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
+                    className="text-3xl font-semibold leading-[1.14] tracking-tight text-white sm:text-4xl"
                   >
                     {activeChapter.title}
                   </h2>
-                  <p className="text-sm leading-relaxed text-muted-foreground">
+                  <p className="text-sm leading-relaxed text-white/75 sm:text-base">
+                    {activeChapter.description}
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-2 font-mono text-[11px] text-white/75">
+                    <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1">
+                      48MP Pro Fusion 三摄
+                    </span>
+                    <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1">
+                      全宽横向相机平台
+                    </span>
+                    <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1">
+                      6.9&quot; ProMotion XDR
+                    </span>
+                  </div>
+                </div>
+              ) : activeChapterIdx === 1 || activeChapterIdx === 3 ? (
+                <div className="mx-auto max-w-3xl space-y-1">
+                  <p className="font-mono text-[10px] tracking-[0.2em] text-[#53e7c3] uppercase">
+                    {activeChapter.eyebrow}
+                  </p>
+                  <h2
+                    id="device-showcase-heading"
+                    className="text-xl font-semibold tracking-tight text-white sm:text-2xl"
+                  >
+                    {activeChapter.title}
+                  </h2>
+                </div>
+              ) : (
+                <div className="mx-auto max-w-2xl space-y-2.5">
+                  <p className="font-mono text-[11px] tracking-[0.2em] text-[#53e7c3] uppercase">
+                    {activeChapter.eyebrow}
+                  </p>
+                  <h2
+                    id="device-showcase-heading"
+                    className="text-3xl font-semibold leading-[1.12] tracking-tight text-white sm:text-4xl lg:text-[2.75rem]"
+                  >
+                    {activeChapter.title}
+                  </h2>
+                  <p className="mx-auto max-w-xl text-sm leading-relaxed text-white/75 sm:text-base">
                     {activeChapter.description}
                   </p>
                 </div>
+              )}
+            </div>
 
-                {/* Clickable GSAP ScrollTrigger chapter rail */}
-                <div className="space-y-2" role="tablist" aria-label="3D 滚动章节切换">
+            {/* Bottom Floating Apple Dock: Chapter Pills + Live Project Link + Hairline Progress */}
+            <div className="absolute inset-x-0 bottom-4 z-30 mx-auto max-w-7xl space-y-2.5 px-5 sm:px-8">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {/* Interactive Chapter Switcher Pills */}
+                <div
+                  role="tablist"
+                  aria-label="3D 滚动章节切换"
+                  className="flex flex-wrap items-center gap-1.5 rounded-full border border-white/12 bg-black/55 p-1.5 backdrop-blur-xl"
+                >
                   {STORY_CHAPTERS.map((chapter, idx) => {
                     const isActive = idx === activeChapterIdx;
                     return (
@@ -342,131 +575,64 @@ export default function DeviceStoryExperience({
                         onClick={() => jumpToChapter(chapter.targetProgress)}
                         className={
                           isActive
-                            ? "flex w-full items-center justify-between rounded-2xl border border-primary/45 bg-primary/10 px-4 py-2.5 text-left transition-colors"
-                            : "flex w-full items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-2.5 text-left text-muted-foreground transition-colors hover:border-[var(--border-strong)] hover:text-foreground"
+                            ? "inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#05070b] transition-all"
+                            : "inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white"
                         }
                       >
-                        <span className="flex items-center gap-3 text-xs font-medium">
-                          <span className="font-mono text-[11px] text-primary">
-                            {chapter.index}
-                          </span>
-                          <span className={isActive ? "text-foreground" : ""}>{chapter.title}</span>
+                        <span
+                          className={`font-mono text-[10px] ${
+                            isActive ? "text-[#00604b]" : "text-[#53e7c3]"
+                          }`}
+                        >
+                          {chapter.index}
                         </span>
-                        <span className="font-mono text-[10px] text-muted-foreground">
-                          {chapter.screenLabel}
-                        </span>
+                        <span>{chapter.screenLabel}</span>
                       </button>
                     );
                   })}
                 </div>
 
-                {/* Real Published Project Reference */}
-                {primaryProject ? (
-                  <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[11px] text-primary">屏幕实景来源</span>
-                      {primaryProject.period ? (
-                        <span className="font-mono text-[11px] text-muted-foreground">
-                          {primaryProject.period}
-                        </span>
-                      ) : null}
+                {/* Linked Active Project Pill */}
+                {activeProject ? (
+                  <div className="flex items-center gap-3 rounded-full border border-white/14 bg-black/55 py-1.5 pl-4 pr-2 backdrop-blur-xl">
+                    <div className="hidden max-w-[16rem] sm:block">
+                      <p className="truncate text-xs font-semibold text-white">
+                        {activeProject.title}
+                      </p>
+                      <p className="truncate font-mono text-[10px] text-white/60">
+                        {activeProject.role}
+                      </p>
                     </div>
-                    <p className="mt-1 text-base font-semibold text-foreground">
-                      {primaryProject.title}
-                    </p>
-                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                      {primaryProject.summary || primaryProject.role}
-                    </p>
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap gap-1.5">
-                        {primaryProject.stack.slice(0, 3).map((tech) => (
-                          <span
-                            key={tech}
-                            className="rounded-full border border-[var(--border-subtle)] px-2 py-0.5 font-mono text-[10px] text-muted-foreground"
-                          >
-                            {tech}
-                          </span>
-                        ))}
-                      </div>
-                      <Link
-                        href={`/projects/${primaryProject.slug}`}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                      >
-                        <span>阅读案例详情</span>
-                        <ArrowUpRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </div>
+                    <Link
+                      href={`/projects/${activeProject.slug}`}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#53e7c3] px-3.5 py-1.5 text-xs font-semibold text-[#070b11] transition-all hover:brightness-105"
+                    >
+                      <span>阅读案例详情</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Link>
                   </div>
                 ) : null}
               </div>
 
-              {/* Right Interactive Three.js + R3F + Drei WebGL Stage */}
-              <div
-                aria-hidden="true"
-                onMouseMove={handlePointerMove}
-                onMouseLeave={handlePointerLeave}
-                className="relative h-[29rem] overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] lg:col-span-7 lg:h-[33rem]"
-              >
-                <div
-                  className="pointer-events-none absolute inset-0 opacity-85"
-                  style={{
-                    backgroundImage:
-                      "radial-gradient(circle at 30% 24%, var(--hero-glow-primary), transparent 60%), radial-gradient(circle at 78% 76%, var(--hero-glow-secondary), transparent 58%)",
-                  }}
-                />
-                <div className="studio-grid-pattern pointer-events-none absolute inset-0 opacity-45" />
-
-                {/* Subtle status indicator while WebGL initializes */}
-                {!canvasReady ? (
-                  <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-                    <span className="rounded-full border border-[var(--border-subtle)] bg-card/85 px-4 py-1.5 font-mono text-[11px] text-muted-foreground">
-                      正在初始化 3D 设备场景…
-                    </span>
-                  </div>
-                ) : null}
-
-                <div
-                  className={`relative z-20 h-full w-full transition-opacity duration-500 ${
-                    canvasReady ? "opacity-100" : "opacity-0"
-                  }`}
-                >
-                  <DeviceStoryCanvas
-                    storyRef={storyRef}
-                    projects={projects}
-                    ownerName={ownerName}
-                    activeInViewport={inViewport && docVisible}
-                    onContextLost={onPermanentFailure}
-                    onReady={() => setCanvasReady(true)}
-                    onRegisterInvalidate={handleRegisterInvalidate}
+              {/* Ultra-thin GPU-composited scroll progress track */}
+              <div className="flex items-center gap-3">
+                <span className="font-mono text-[10px] tracking-[0.16em] text-white/55 uppercase">
+                  SCROLL TO EXPAND
+                </span>
+                <div className="h-[2px] flex-1 overflow-hidden rounded-full bg-white/15">
+                  <div
+                    ref={progressBarRef}
+                    className="h-full origin-left rounded-full bg-[#53e7c3]"
+                    style={{ transform: "scaleX(0)" }}
                   />
                 </div>
-
-                {/* Subtle optical stage telemetry badge */}
-                <div className="pointer-events-none absolute bottom-3 left-4 right-4 z-30 flex items-center justify-between font-mono text-[10px] text-muted-foreground/80">
-                  <span>THREE.JS · R3F · GSAP SCROLLTRIGGER</span>
-                  <span>DRAGLESS SCROLL-SYNC · DPR ≤ 1.5</span>
-                </div>
+                <span
+                  ref={progressTextRef}
+                  className="w-9 text-right font-mono text-[10px] text-white/65"
+                >
+                  0%
+                </span>
               </div>
-            </div>
-
-            {/* Smooth GPU-composited scroll progress track */}
-            <div className="mt-6 flex items-center gap-3">
-              <span className="font-mono text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
-                TIMELINE SYNC
-              </span>
-              <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
-                <div
-                  ref={progressBarRef}
-                  className="h-full origin-left rounded-full bg-primary"
-                  style={{ transform: "scaleX(0)" }}
-                />
-              </div>
-              <span
-                ref={progressTextRef}
-                className="w-9 text-right font-mono text-[10px] text-muted-foreground"
-              >
-                0%
-              </span>
             </div>
           </div>
         </div>

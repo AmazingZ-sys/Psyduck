@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  ArrowDown,
   ArrowRight,
   ArrowUpRight,
   Briefcase,
   Code2,
   FileText,
+  GraduationCap,
   MapPin,
   Sparkles,
 } from "lucide-react";
@@ -34,6 +36,11 @@ import {
   SectionHeader,
 } from "@/features/public/components/PublicPrimitives";
 import { DeviceStoryOrchestrator } from "@/features/public/three/DeviceStoryOrchestrator";
+import {
+  RESUME_EDUCATION,
+  RESUME_META,
+  RESUME_STRENGTHS,
+} from "@/features/public/data/resume-content";
 import {
   FALLBACK_BRAND,
   formatExperiencePeriod,
@@ -117,6 +124,7 @@ export default async function HomePage() {
 
   const leadProject = showcasedProjects[0] ?? null;
   const secondaryProjects = showcasedProjects.slice(1, 4);
+  const isResumeOwner = displayName === "林志";
 
   return (
     <>
@@ -133,7 +141,11 @@ export default async function HomePage() {
             <div data-hero-item className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface-glass-strong)] px-3.5 py-1.5 text-xs font-medium text-foreground shadow-xs">
                 <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
-                <span>个人工程作品集 · 开放技术交流</span>
+                <span>
+                  {isResumeOwner
+                    ? `${RESUME_META.yearsExperience}全栈研发 · ${RESUME_META.availability}`
+                    : "个人工程作品集 · 开放技术交流"}
+                </span>
               </span>
               {profile?.locationLabel ? (
                 <span className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
@@ -193,28 +205,42 @@ export default async function HomePage() {
           >
             <div className="space-y-1">
               <p className="font-mono text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                {isResumeOwner
+                  ? RESUME_META.yearsExperience
+                  : recentProjectsResult.pagination.total}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {isResumeOwner ? "全栈与多端研发经验" : "公开工程案例"}
+              </p>
+            </div>
+            <div className="space-y-1">
+              <p className="font-mono text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                {isResumeOwner ? RESUME_META.userScale : postsResult.pagination.total}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {isResumeOwner ? "用户规模核心链路" : "技术深度文章"}
+              </p>
+            </div>
+            <div className="space-y-1">
+              <p className="font-mono text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
                 {recentProjectsResult.pagination.total}
               </p>
-              <p className="text-xs text-muted-foreground">公开工程案例</p>
+              <p className="text-xs text-muted-foreground">代表全栈工程项目</p>
             </div>
             <div className="space-y-1">
               <p className="font-mono text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-                {postsResult.pagination.total}
+                {skillGroups.length > 0 ? skillGroups.length : skillsResult.pagination.total}
               </p>
-              <p className="text-xs text-muted-foreground">技术深度文章</p>
+              <p className="text-xs text-muted-foreground">核心技术栈能力域</p>
             </div>
-            <div className="space-y-1">
-              <p className="font-mono text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-                {skillsResult.pagination.total}
-              </p>
-              <p className="text-xs text-muted-foreground">核心技术栈能力</p>
-            </div>
-            <div className="space-y-1">
-              <p className="font-mono text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-                {experiencesResult.pagination.total}
-              </p>
-              <p className="text-xs text-muted-foreground">工程实践履历</p>
-            </div>
+          </div>
+
+          <div
+            data-hero-item
+            className="mt-10 flex items-center gap-2 font-mono text-[11px] tracking-[0.16em] text-muted-foreground uppercase"
+          >
+            <ArrowDown className="h-3.5 w-3.5 animate-bounce text-primary" />
+            <span>向下滚动，全屏展开 MacBook Pro &amp; iPhone 18 Pro Max 交互演示</span>
           </div>
         </GsapHeroEntrance>
       </section>
@@ -298,6 +324,28 @@ export default async function HomePage() {
               }
             />
           </GsapScrollText>
+
+          {isResumeOwner ? (
+            <GsapCardStagger className="mt-10 grid gap-4 md:grid-cols-2">
+              {RESUME_STRENGTHS.map((item) => (
+                <div key={item.index} data-gsap-card>
+                  <SpotlightCard className="h-full rounded-3xl p-6">
+                    <div className="relative z-10 space-y-2.5">
+                      <span className="font-mono text-xs font-medium text-primary">
+                        {item.index} · CORE ADVANTAGE
+                      </span>
+                      <h3 className="text-lg font-semibold tracking-tight text-foreground">
+                        {item.title}
+                      </h3>
+                      <p className="text-sm leading-relaxed text-muted-foreground">
+                        {item.description}
+                      </p>
+                    </div>
+                  </SpotlightCard>
+                </div>
+              ))}
+            </GsapCardStagger>
+          ) : null}
 
           {skillGroups.length > 0 ? (
             <GsapCardStagger className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -419,6 +467,29 @@ export default async function HomePage() {
             />
           </div>
         )}
+        {isResumeOwner ? (
+          <div className="mt-6">
+            <SpotlightCard className="rounded-3xl p-6 sm:p-8">
+              <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-1">
+                  <p className="inline-flex items-center gap-2 font-mono text-xs text-primary">
+                    <GraduationCap className="h-4 w-4" />
+                    <span>教育经历 · EDUCATION</span>
+                  </p>
+                  <h3 className="text-lg font-semibold text-foreground">
+                    {RESUME_EDUCATION.school} · {RESUME_EDUCATION.major}
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    {RESUME_EDUCATION.degree} · {RESUME_EDUCATION.location}
+                  </p>
+                </div>
+                <span className="font-mono text-xs text-muted-foreground">
+                  {RESUME_EDUCATION.period}
+                </span>
+              </div>
+            </SpotlightCard>
+          </div>
+        ) : null}
       </section>
 
       {/* Section 6: Latest Technical Writing */}
