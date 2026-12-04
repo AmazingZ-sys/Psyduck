@@ -157,7 +157,11 @@ async function main() {
         {},
         args.timeoutMs,
       );
-      assert(res.status === 401, `Expected 401 for unauthenticated admin API, got ${res.status}`);
+      const expectedStatus = args.requireDb ? 401 : 503;
+      assert(
+        res.status === expectedStatus,
+        `Expected ${expectedStatus} for unauthenticated admin API (requireDb=${args.requireDb}), got ${res.status}`,
+      );
       return { status: res.status };
     });
 
