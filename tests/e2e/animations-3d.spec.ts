@@ -51,21 +51,49 @@ test.describe("Stage 5: Device-aware Three.js + R3F + GSAP ScrollTrigger 3D show
         height: rect.height,
       };
     });
-    expect(trackBounds.height).toBeGreaterThan(1500);
+    expect(trackBounds.height).toBeGreaterThan(3200);
 
     const startY = trackBounds.top;
-    const travel = Math.max(800, trackBounds.height - 900);
+    const travel = Math.max(1200, trackBounds.height - 900);
 
     const beats = [
-      { name: "stage5-desktop-slide1", ratio: 0.12, expectedSlide: "01 / 03" },
-      { name: "stage5-desktop-slide2", ratio: 0.56, expectedSlide: "02 / 03" },
-      { name: "stage5-desktop-slide3", ratio: 0.9, expectedSlide: "03 / 03" },
+      {
+        name: "stage5-desktop-opening",
+        ratio: 0.12,
+        expectedSlide: "01 / 03",
+        expectedPhase: "opening",
+      },
+      {
+        name: "stage5-desktop-fullscreen-1",
+        ratio: 0.34,
+        expectedSlide: "01 / 03",
+        expectedPhase: "fullscreen",
+      },
+      {
+        name: "stage5-desktop-fullscreen-2",
+        ratio: 0.54,
+        expectedSlide: "02 / 03",
+        expectedPhase: "fullscreen",
+      },
+      {
+        name: "stage5-desktop-fullscreen-3",
+        ratio: 0.73,
+        expectedSlide: "03 / 03",
+        expectedPhase: "fullscreen",
+      },
+      {
+        name: "stage5-desktop-closing",
+        ratio: 0.94,
+        expectedSlide: "03 / 03",
+        expectedPhase: "closing",
+      },
     ];
 
     for (const beat of beats) {
       await page.evaluate((y) => window.scrollTo(0, y), Math.round(startY + travel * beat.ratio));
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(550);
       await expect(showcase).toContainText(beat.expectedSlide);
+      await expect(showcase).toHaveAttribute("data-showcase-phase", beat.expectedPhase);
       if (SCREENSHOT_DIR) {
         await page.screenshot({ path: `${SCREENSHOT_DIR}/${beat.name}.png`, fullPage: false });
       }

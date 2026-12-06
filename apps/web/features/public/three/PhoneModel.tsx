@@ -19,6 +19,7 @@ interface PhoneModelProps {
 export function PhoneModel({ storyRef, screens }: PhoneModelProps) {
   const rootRef = useRef<THREE.Group>(null);
   const screenMeshRef = useRef<THREE.Mesh>(null);
+  const pillMeshRef = useRef<THREE.Mesh>(null);
 
   const geometries = useMemo(() => {
     const unibodyFrame = createExtrudedSlabGeometry(0.94, 1.98, 0.09, 0.15, 0.012, 0.012, 12);
@@ -85,15 +86,29 @@ export function PhoneModel({ storyRef, screens }: PhoneModelProps) {
     const root = rootRef.current;
     if (!root) return;
 
+    const parallaxDamp = 1 - THREE.MathUtils.clamp(state.fullscreenBlend, 0, 1);
+
     root.position.set(state.phonePosX, state.phonePosY, state.phonePosZ);
     root.rotation.set(
-      state.phoneRotX + state.smoothPointerY * 0.035,
-      state.phoneRotY + state.smoothPointerX * 0.06,
+      state.phoneRotX + state.smoothPointerY * 0.035 * parallaxDamp,
+      state.phoneRotY + state.smoothPointerX * 0.06 * parallaxDamp,
       0,
     );
     root.scale.setScalar(state.phoneScale);
 
-    updateScreenCrossfadeMesh(screenMeshRef.current, state.screenPhase, 1.0);
+    // Smoothly retract Dynamic Island pill when phone display expands to edge-to-edge fullscreen
+    const pill = pillMeshRef.current;
+    if (pill) {
+      const pillVis = 1 - THREE.MathUtils.smoothstep(state.fullscreenBlend, 0.55, 0.88);
+      pill.scale.set(Math.max(0.001, pillVis), Math.max(0.001, pillVis), 1);
+      pill.visible = pillVis > 0.01;
+    }
+
+    updateScreenCrossfadeMesh(
+      screenMeshRef.current,
+      state.screenPhase,
+      state.phoneScreenBrightness,
+    );
   });
 
   const lensPositions: Array<[number, number]> = [
@@ -121,6 +136,7 @@ export function PhoneModel({ storyRef, screens }: PhoneModelProps) {
         position={[0, 0, 0.0478]}
       />
       <mesh
+        ref={pillMeshRef}
         geometry={geometries.topPill}
         material={materials.glass}
         position={[0, 0.872, 0.0494]}

@@ -1,4 +1,5 @@
 import { inspectBody } from "@psyduck/contracts";
+import { RESUME_BLOG_POST_DEFINITIONS } from "./resume-posts";
 import type {
   PublicExperience,
   PublicPostDetail,
@@ -939,279 +940,26 @@ function buildPostDetail(input: {
   };
 }
 
-export const RESUME_POST_DETAILS: PublicPostDetail[] = [
-  buildPostDetail({
-    slug: "wonderai-streaming-react-engine",
-    title: "WonderAI 流式解析引擎：跨分片状态机与客户端 ReAct 工具闭环实践",
-    summary:
-      "拆解在千万级用户 AI 简历编辑器中，如何通过原生 ReadableStream 断行缓冲、跨分片状态机与串行工具队列解决标记撕裂、画布联动与二段 SSE 续写。",
-    featured: true,
-    publishedAt: "2026-04-12T08:00:00.000Z",
-    updatedAt: "2026-12-04T00:00:00.000Z",
-    categories: [RESUME_POST_CATEGORIES[0]!],
-    tags: [RESUME_POST_TAGS[0]!, RESUME_POST_TAGS[1]!],
-    body: {
-      type: "doc",
-      content: [
-        {
-          type: "heading",
-          attrs: { level: 2 },
-          content: [{ type: "text", text: "为什么流式 Agent 不能简单按 chunk 正则替换" }],
-        },
-        {
-          type: "paragraph",
-          content: [
-            {
-              type: "text",
-              text: "在 WonderAI 对话改写场景中，服务端通过 SSE 连续吐出正文 Markdown、结构化工具调用指令以及 10+ 种生成式 UI 卡片标记。由于网络分包和底层 UTF-8 字节边界完全不可控，一个控制标记（如工具载荷或卡片边界）极易被拆散在两个甚至三个 TCP 分片中。直接对单次 chunk 做正则匹配会导致标记泄露到对话气泡，或引发 JSON 解析崩溃。",
-            },
-          ],
-        },
-        {
-          type: "heading",
-          attrs: { level: 2 },
-          content: [{ type: "text", text: "跨分片状态机与安全尾巴窗口" }],
-        },
-        {
-          type: "paragraph",
-          content: [
-            {
-              type: "text",
-              text: "我们在原生 fetch + ReadableStream 上先建立断行缓冲 SSE 解码层（兼容小程序与鸿蒙 NEXT 手写增量 UTF-8 解码），再接入 createMarkerStreamTransformer 状态机：当尾部出现疑似标记前缀时将其保留在 pending 缓冲区，直到下一个 chunk 补全并明确判定为普通文本或合法标记后再向下游派发。",
-            },
-          ],
-        },
-        {
-          type: "codeBlock",
-          attrs: { language: "typescript" },
-          content: [
-            {
-              type: "text",
-              text: `export function createMarkerStreamTransformer(openTag: string, closeTag: string) {
-  let buffer = "";
-  let inMarker = false;
+const POST_CATEGORY_BY_SLUG = new Map(RESUME_POST_CATEGORIES.map((cat) => [cat.slug, cat]));
+const POST_TAG_BY_SLUG = new Map(RESUME_POST_TAGS.map((tag) => [tag.slug, tag]));
 
-  return new TransformStream<string, { type: "text" | "marker"; value: string }>({
-    transform(chunk, controller) {
-      buffer += chunk;
-      while (buffer.length > 0) {
-        if (!inMarker) {
-          const idx = buffer.indexOf(openTag);
-          if (idx === -1) {
-            const safeLen = Math.max(0, buffer.length - (openTag.length - 1));
-            if (safeLen > 0) {
-              controller.enqueue({ type: "text", value: buffer.slice(0, safeLen) });
-              buffer = buffer.slice(safeLen);
-            }
-            break;
-          }
-          if (idx > 0) controller.enqueue({ type: "text", value: buffer.slice(0, idx) });
-          buffer = buffer.slice(idx + openTag.length);
-          inMarker = true;
-        } else {
-          const endIdx = buffer.indexOf(closeTag);
-          if (endIdx === -1) break;
-          controller.enqueue({ type: "marker", value: buffer.slice(0, endIdx) });
-          buffer = buffer.slice(endIdx + closeTag.length);
-          inMarker = false;
-        }
-      }
-    },
+export const RESUME_POST_DETAILS: PublicPostDetail[] = RESUME_BLOG_POST_DEFINITIONS.map((post) => {
+  const category = POST_CATEGORY_BY_SLUG.get(post.categorySlug);
+  const tags = post.tagSlugs
+    .map((tagSlug) => POST_TAG_BY_SLUG.get(tagSlug))
+    .filter((item): item is PublicTaxonomy => Boolean(item));
+  return buildPostDetail({
+    slug: post.slug,
+    title: post.title,
+    summary: post.summary,
+    featured: post.featured,
+    publishedAt: post.publishedAt,
+    updatedAt: post.updatedAt,
+    categories: category ? [category] : [],
+    tags,
+    body: post.bodyJson,
   });
-}`,
-            },
-          ],
-        },
-        {
-          type: "heading",
-          attrs: { level: 2 },
-          content: [{ type: "text", text: "客户端串行 ReAct 工具队列与画布同步" }],
-        },
-        {
-          type: "bulletList",
-          content: [
-            {
-              type: "listItem",
-              content: [
-                {
-                  type: "paragraph",
-                  content: [
-                    {
-                      type: "text",
-                      text: "所有模型发起的简历读写动作（CVReader / CVEditor）进入客户端串行队列依次执行，避免并发修改造成画布状态竞态。",
-                    },
-                  ],
-                },
-              ],
-            },
-            {
-              type: "listItem",
-              content: [
-                {
-                  type: "paragraph",
-                  content: [
-                    {
-                      type: "text",
-                      text: "工具执行结果与 Django/DRF 落库校验结果打包回传服务端，自动触发二段 SSE 续写，完成端到端 ReAct 推理闭环。",
-                    },
-                  ],
-                },
-              ],
-            },
-          ],
-        },
-      ],
-    },
-  }),
-  buildPostDetail({
-    slug: "electron-sqlite-incremental-migration",
-    title: "Electron + SQLite3 分层桌面架构与 PRAGMA 增量迁移实践",
-    summary:
-      "总结 B4fomo 桌面端交易平台在 Electron 主进程落地 IPC 网关、SQLite3 外键级联建模与 PRAGMA table_info 版本化无损升级的工程设计。",
-    featured: false,
-    publishedAt: "2025-11-18T08:00:00.000Z",
-    updatedAt: "2026-12-04T00:00:00.000Z",
-    categories: [RESUME_POST_CATEGORIES[1]!],
-    tags: [RESUME_POST_TAGS[2]!, RESUME_POST_TAGS[3]!],
-    body: {
-      type: "doc",
-      content: [
-        {
-          type: "heading",
-          attrs: { level: 2 },
-          content: [{ type: "text", text: "桌面端主进程的分层边界" }],
-        },
-        {
-          type: "paragraph",
-          content: [
-            {
-              type: "text",
-              text: "桌面应用随着业务增长极易演变为把数据库 SQL、钱包签名和窗口操作混杂在 ipcMain 回调中的意大利面代码。在 B4fomo 中，我们在 Electron 主进程明确拆分 IPC 网关 → Actions 路由 → Controller → SQLite3 DAO 四层，确保渲染进程仅通过受控白名单通道与本地服务通信。",
-            },
-          ],
-        },
-        {
-          type: "heading",
-          attrs: { level: 2 },
-          content: [{ type: "text", text: "基于 PRAGMA table_info 的自省增量迁移" }],
-        },
-        {
-          type: "paragraph",
-          content: [
-            {
-              type: "text",
-              text: "用户机器上的客户端可能跨多个版本跳跃升级（例如从 v1.1 直接通过 electron-updater 升级至 v1.5）。通过对 robots、collections、nfts、mint_records 四张外键级联表执行 PRAGMA table_info 自省并按顺序执行幂等事务迁移，可以彻底避免重复加列报错与本地历史策略数据丢失。",
-            },
-          ],
-        },
-        {
-          type: "codeBlock",
-          attrs: { language: "typescript" },
-          content: [
-            {
-              type: "text",
-              text: `export async function ensureColumnExists(
-  db: SQLiteExecutor,
-  table: string,
-  column: string,
-  columnDef: string,
-) {
-  const columns = await db.all<{ name: string }>(\`PRAGMA table_info(\${table})\`);
-  if (columns.some((col) => col.name === column)) {
-    return false;
-  }
-  await db.exec(\`ALTER TABLE \${table} ADD COLUMN \${column} \${columnDef}\`);
-  return true;
-}`,
-            },
-          ],
-        },
-      ],
-    },
-  }),
-  buildPostDetail({
-    slug: "bitcoin-multi-wallet-signature-verification",
-    title: "比特币多钱包统一鉴权：ECDSA 公钥恢复与 Taproot P2TR 验签微服务设计",
-    summary:
-      "复盘 Ordz Games 独立 Express 密码学验签微服务，如何兼容 UniSat、Xverse、OKX 等六大比特币钱包并完成 Taproot P2TR 地址派生校验与防重放登录闭环。",
-    featured: false,
-    publishedAt: "2025-07-08T08:00:00.000Z",
-    updatedAt: "2026-12-04T00:00:00.000Z",
-    categories: [RESUME_POST_CATEGORIES[2]!],
-    tags: [RESUME_POST_TAGS[4]!],
-    body: {
-      type: "doc",
-      content: [
-        {
-          type: "heading",
-          attrs: { level: 2 },
-          content: [{ type: "text", text: "多比特币钱包的签名格式碎片化问题" }],
-        },
-        {
-          type: "paragraph",
-          content: [
-            {
-              type: "text",
-              text: "在 Ordinals 生态中，用户同时使用 UniSat、Xverse、OKX、Gate、Bitget 与 Leather 六大钱包，涉及 Legacy、Nested SegWit、Native SegWit 以及 Taproot（P2TR）多种地址类型。前端对各钱包能力做统一适配器抽象，并将密码学验证下沉至独立容器网络的 Node.js Express 验签微服务。",
-            },
-          ],
-        },
-        {
-          type: "heading",
-          attrs: { level: 2 },
-          content: [{ type: "text", text: "核心校验链路：公钥恢复 + Taproot P2TR 派生" }],
-        },
-        {
-          type: "bulletList",
-          content: [
-            {
-              type: "listItem",
-              content: [
-                {
-                  type: "paragraph",
-                  content: [
-                    {
-                      type: "text",
-                      text: "/verify-signature：基于 bitcore-lib 执行 UniSat Compact ECDSA 公钥恢复比对，并兼容 bitcoinjs-message 的 Xverse 签名格式。",
-                    },
-                  ],
-                },
-              ],
-            },
-            {
-              type: "listItem",
-              content: [
-                {
-                  type: "paragraph",
-                  content: [
-                    {
-                      type: "text",
-                      text: "/verify-address：基于 bitcoinjs-lib + tiny-secp256k1 从公钥重新派生 Taproot P2TR 地址并严格比对，杜绝伪造地址冒用。",
-                    },
-                  ],
-                },
-              ],
-            },
-            {
-              type: "listItem",
-              content: [
-                {
-                  type: "paragraph",
-                  content: [
-                    {
-                      type: "text",
-                      text: "结合前端构造的加盐混淆 nonce_token 与代理真实 IP 审计日志，形成完整的防重放登录鉴权闭环。",
-                    },
-                  ],
-                },
-              ],
-            },
-          ],
-        },
-      ],
-    },
-  }),
-];
+});
 
 export const RESUME_POSTS: PublicPostListItem[] = RESUME_POST_DETAILS.map(
   ({

@@ -20,8 +20,10 @@ import { StaticDevicePoster } from "./StaticDevicePoster";
 import {
   buildShowcaseSlides,
   createInitialStoryState,
+  getShowcasePhaseForProgress,
   getSlideIndexForProgress,
   type ShowcaseDeviceMode,
+  type ShowcaseStagePhase,
 } from "./story-state";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -67,6 +69,7 @@ export default function DeviceStoryExperience({
   const storyRef = useRef(createInitialStoryState(deviceMode));
 
   const [activeSlideIdx, setActiveSlideIdx] = useState(0);
+  const [stagePhase, setStagePhase] = useState<ShowcaseStagePhase>("opening");
   const [canvasReady, setCanvasReady] = useState(false);
 
   const slides = useMemo(() => buildShowcaseSlides(projects, deviceMode), [projects, deviceMode]);
@@ -98,7 +101,9 @@ export default function DeviceStoryExperience({
           onUpdate: (self) => {
             state.progress = self.progress;
             const nextSlide = getSlideIndexForProgress(self.progress);
+            const nextPhase = getShowcasePhaseForProgress(self.progress);
             setActiveSlideIdx((prev) => (prev === nextSlide ? prev : nextSlide));
+            setStagePhase((prev) => (prev === nextPhase ? prev : nextPhase));
             if (progressBarRef.current) {
               progressBarRef.current.style.transform = `scaleX(${self.progress})`;
             }
@@ -113,112 +118,208 @@ export default function DeviceStoryExperience({
       scrollTriggerRef.current = timeline.scrollTrigger ?? null;
 
       if (deviceMode === "desktop") {
-        // Desktop: Laptop ONLY — open lid -> crisp front presentation -> crossfade across 3 projects
+        // Desktop 5-Act Arc (0.00 -> 1.00):
+        // Act 1 (0.00-0.18): Laptop lid opens cleanly & illuminates Slide 01
         timeline.to(
           state,
           {
-            laptopLidAngle: -0.14,
-            laptopPosY: -0.82,
-            laptopPosZ: 0.14,
-            laptopRotX: 0.05,
-            laptopRotY: -0.08,
-            laptopScale: 1.0,
-            cameraY: 0.36,
-            cameraZ: 4.55,
-            cameraLookY: 0.14,
-            cameraLookZ: -0.35,
-            duration: 0.28,
-          },
-          0,
-        );
-
-        timeline.to(
-          state,
-          {
-            screenPhase: 1,
-            laptopLidAngle: -0.05,
-            laptopPosY: -0.88,
-            laptopPosZ: 0.34,
-            laptopRotX: 0.0,
-            laptopRotY: 0.0,
-            laptopScale: 1.04,
-            cameraY: 0.14,
-            cameraZ: 3.92,
-            cameraLookY: 0.12,
-            cameraLookZ: -0.42,
-            duration: 0.36,
-          },
-          0.28,
-        );
-
-        timeline.to(
-          state,
-          {
-            screenPhase: 2,
-            laptopLidAngle: -0.12,
-            laptopPosY: -0.84,
+            laptopLidAngle: -0.1,
+            laptopPosY: -0.78,
             laptopPosZ: 0.16,
             laptopRotX: 0.04,
-            laptopRotY: 0.14,
+            laptopRotY: -0.06,
             laptopScale: 0.98,
-            cameraY: 0.32,
-            cameraZ: 4.45,
-            cameraLookY: 0.14,
-            cameraLookZ: -0.3,
-            duration: 0.36,
-          },
-          0.64,
-        );
-      } else {
-        // Mobile: Phone ONLY — framed cleanly between top bar and compact bottom dock
-        timeline.to(
-          state,
-          {
-            phonePosY: 0.1,
-            phonePosZ: 0.12,
-            phoneRotX: 0.0,
-            phoneRotY: 0.0,
-            phoneScale: 0.9,
-            cameraY: 0.02,
-            cameraZ: 4.88,
-            cameraLookY: 0.02,
-            duration: 0.26,
+            cameraY: 0.42,
+            cameraZ: 4.35,
+            cameraLookY: 0.16,
+            cameraLookZ: -0.35,
+            duration: 0.18,
+            ease: "power2.out",
           },
           0,
         );
 
+        // Act 2 (0.18-0.30): Align display upright & fly straight into 100% edge-to-edge fullscreen
+        timeline.to(
+          state,
+          {
+            laptopLidAngle: 0,
+            laptopPosY: -1.002,
+            laptopPosZ: 0.9218,
+            laptopRotX: 0,
+            laptopRotY: 0,
+            laptopScale: 1.0,
+            fullscreenBlend: 1,
+            duration: 0.12,
+            ease: "power2.inOut",
+          },
+          0.18,
+        );
+
+        // Act 3 (0.30-0.76): Fullscreen showcase with generous holds across 3 flagship projects
+        // 0.30-0.38: Hold Slide 01 fullscreen
+        // 0.38-0.50: Crossfade to Slide 02
         timeline.to(
           state,
           {
             screenPhase: 1,
-            phonePosY: 0.1,
-            phonePosZ: 0.16,
-            phoneRotX: -0.02,
-            phoneRotY: 0.16,
-            phoneScale: 0.89,
-            cameraY: 0.02,
-            cameraZ: 4.92,
-            cameraLookY: 0.02,
-            duration: 0.38,
+            duration: 0.12,
+            ease: "power1.inOut",
           },
-          0.26,
+          0.38,
         );
-
+        // 0.50-0.58: Hold Slide 02 fullscreen
+        // 0.58-0.70: Crossfade to Slide 03
         timeline.to(
           state,
           {
             screenPhase: 2,
-            phonePosY: 0.08,
-            phonePosZ: 0.1,
-            phoneRotX: 0.02,
-            phoneRotY: -0.16,
-            phoneScale: 0.87,
-            cameraY: 0.02,
-            cameraZ: 5.05,
-            cameraLookY: 0.02,
-            duration: 0.36,
+            duration: 0.12,
+            ease: "power1.inOut",
           },
-          0.64,
+          0.58,
+        );
+        // 0.70-0.76: Hold Slide 03 fullscreen
+
+        // Act 4 (0.76-0.87): Pull back out of fullscreen to reveal complete 3D laptop chassis
+        timeline.to(
+          state,
+          {
+            fullscreenBlend: 0,
+            laptopLidAngle: -0.1,
+            laptopPosY: -0.72,
+            laptopPosZ: 0.14,
+            laptopRotX: 0.08,
+            laptopRotY: 0.16,
+            laptopScale: 0.98,
+            cameraY: 0.54,
+            cameraZ: 4.55,
+            cameraLookY: 0.14,
+            cameraLookZ: -0.32,
+            duration: 0.11,
+            ease: "power2.inOut",
+          },
+          0.76,
+        );
+
+        // Act 5 (0.87-1.00): Fold laptop lid shut & dim display cleanly before section exit
+        timeline.to(
+          state,
+          {
+            laptopLidAngle: Math.PI * 0.48,
+            laptopPosY: -0.34,
+            laptopPosZ: 0,
+            laptopRotX: 0.22,
+            laptopRotY: 0.3,
+            laptopScale: 0.94,
+            cameraY: 1.08,
+            cameraZ: 5.55,
+            cameraLookY: 0.12,
+            cameraLookZ: 0,
+            duration: 0.13,
+            ease: "power2.in",
+          },
+          0.87,
+        );
+      } else {
+        // Mobile 5-Act Arc (0.00 -> 1.00):
+        // Act 1 (0.00-0.16): Phone swings into front studio framing & wakes OLED screen
+        timeline.to(
+          state,
+          {
+            phonePosY: 0.02,
+            phonePosZ: 0.06,
+            phoneRotX: 0.02,
+            phoneRotY: -0.06,
+            phoneScale: 0.94,
+            phoneScreenBrightness: 1.0,
+            cameraY: 0.02,
+            cameraZ: 4.45,
+            cameraLookY: 0.02,
+            duration: 0.16,
+            ease: "power2.out",
+          },
+          0,
+        );
+
+        // Act 2 (0.16-0.28): Center phone upright & fly into 100% edge-to-edge OLED fullscreen
+        timeline.to(
+          state,
+          {
+            phonePosX: 0,
+            phonePosY: 0,
+            phonePosZ: 0,
+            phoneRotX: 0,
+            phoneRotY: 0,
+            phoneScale: 1.0,
+            fullscreenBlend: 1,
+            duration: 0.12,
+            ease: "power2.inOut",
+          },
+          0.16,
+        );
+
+        // Act 3 (0.28-0.76): Fullscreen showcase across 3 mobile/interactive projects
+        // 0.28-0.38: Hold Slide 01 fullscreen
+        // 0.38-0.50: Crossfade to Slide 02
+        timeline.to(
+          state,
+          {
+            screenPhase: 1,
+            duration: 0.12,
+            ease: "power1.inOut",
+          },
+          0.38,
+        );
+        // 0.50-0.58: Hold Slide 02 fullscreen
+        // 0.58-0.70: Crossfade to Slide 03
+        timeline.to(
+          state,
+          {
+            screenPhase: 2,
+            duration: 0.12,
+            ease: "power1.inOut",
+          },
+          0.58,
+        );
+        // 0.70-0.76: Hold Slide 03 fullscreen
+
+        // Act 4 (0.76-0.88): Pull out of fullscreen to reveal titanium frame in 3D space
+        timeline.to(
+          state,
+          {
+            fullscreenBlend: 0,
+            phonePosY: 0.02,
+            phonePosZ: 0.04,
+            phoneRotX: 0.04,
+            phoneRotY: 0.22,
+            phoneScale: 0.9,
+            cameraY: 0.04,
+            cameraZ: 4.75,
+            cameraLookY: 0.02,
+            duration: 0.12,
+            ease: "power2.inOut",
+          },
+          0.76,
+        );
+
+        // Act 5 (0.88-1.00): Turn phone into sleek angled rest pose & gently dim OLED screen
+        timeline.to(
+          state,
+          {
+            phonePosY: -0.04,
+            phonePosZ: 0,
+            phoneRotX: 0.14,
+            phoneRotY: 0.48,
+            phoneScale: 0.84,
+            phoneScreenBrightness: 0.18,
+            cameraY: 0.06,
+            cameraZ: 5.4,
+            cameraLookY: 0.02,
+            duration: 0.12,
+            ease: "power2.in",
+          },
+          0.88,
         );
       }
 
@@ -262,6 +363,17 @@ export default function DeviceStoryExperience({
     />
   );
 
+  const stagePhaseLabel =
+    stagePhase === "opening"
+      ? deviceMode === "desktop"
+        ? "展开中"
+        : "入场中"
+      : stagePhase === "fullscreen"
+        ? "全屏展示"
+        : deviceMode === "desktop"
+          ? "收起中"
+          : "退场中";
+
   return (
     <WebGLErrorBoundary fallback={staticFallback}>
       <section
@@ -269,9 +381,10 @@ export default function DeviceStoryExperience({
         aria-labelledby="device-showcase-heading"
         data-showcase-mode="webgl-3d"
         data-showcase-device={deviceMode}
+        data-showcase-phase={stagePhase}
         data-canvas-ready={canvasReady ? "true" : "false"}
         className={`relative w-full bg-[#04060a] ${
-          deviceMode === "mobile" ? "h-[210vh]" : "h-[240vh]"
+          deviceMode === "mobile" ? "h-[420vh]" : "h-[460vh]"
         }`}
       >
         <h2 id="device-showcase-heading" className="sr-only">
@@ -327,6 +440,8 @@ export default function DeviceStoryExperience({
               <span className="font-mono text-[11px] tracking-[0.14em] text-[#53e7c3]">
                 {activeSlide?.index ?? "01"} / 03
               </span>
+              <span className="h-3 w-px bg-white/15" aria-hidden="true" />
+              <span className="text-[11px] font-medium text-white/75">{stagePhaseLabel}</span>
             </div>
 
             <a

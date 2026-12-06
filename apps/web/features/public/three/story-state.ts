@@ -21,6 +21,10 @@ export interface DeviceStoryState {
   phoneScale: number;
   // Shared screen blend: 0 -> slide 0, 1 -> slide 1, 2 -> slide 2
   screenPhase: number;
+  // 0 = 3D hero studio view, 1 = true viewport-filling fullscreen display immersion
+  fullscreenBlend: number;
+  // Mobile phone OLED wake/sleep brightness (0..1)
+  phoneScreenBrightness: number;
   // Camera kinematics
   cameraX: number;
   cameraY: number;
@@ -47,15 +51,17 @@ export function createInitialStoryState(mode: ShowcaseDeviceMode): DeviceStorySt
       laptopRotY: 0,
       laptopScale: 1,
       phonePosX: 0,
-      phonePosY: 0.08,
+      phonePosY: 0.04,
       phonePosZ: 0,
-      phoneRotX: 0.06,
-      phoneRotY: -0.32,
-      phoneScale: 0.88,
+      phoneRotX: 0.12,
+      phoneRotY: -0.46,
+      phoneScale: 0.86,
       screenPhase: 0,
+      fullscreenBlend: 0,
+      phoneScreenBrightness: 0.22,
       cameraX: 0,
-      cameraY: 0.02,
-      cameraZ: 5.15,
+      cameraY: 0.06,
+      cameraZ: 5.3,
       cameraLookX: 0,
       cameraLookY: 0.02,
       cameraLookZ: 0,
@@ -72,9 +78,9 @@ export function createInitialStoryState(mode: ShowcaseDeviceMode): DeviceStorySt
     laptopPosX: 0,
     laptopPosY: -0.36,
     laptopPosZ: 0,
-    laptopRotX: 0.22,
-    laptopRotY: -0.3,
-    laptopScale: 0.96,
+    laptopRotX: 0.24,
+    laptopRotY: -0.32,
+    laptopScale: 0.94,
     phonePosX: 0,
     phonePosY: 0,
     phonePosZ: 0,
@@ -82,9 +88,11 @@ export function createInitialStoryState(mode: ShowcaseDeviceMode): DeviceStorySt
     phoneRotY: 0,
     phoneScale: 1,
     screenPhase: 0,
+    fullscreenBlend: 0,
+    phoneScreenBrightness: 1,
     cameraX: 0,
-    cameraY: 1.05,
-    cameraZ: 5.5,
+    cameraY: 1.15,
+    cameraZ: 5.45,
     cameraLookX: 0,
     cameraLookY: 0.14,
     cameraLookZ: 0,
@@ -169,26 +177,34 @@ export function buildShowcaseSlides(
     {
       index: "01",
       label: shortProjectLabel(p0, "项目 01"),
-      targetProgress: mode === "desktop" ? 0.28 : 0.14,
+      targetProgress: 0.34,
       project: p0,
     },
     {
       index: "02",
       label: shortProjectLabel(p1, "项目 02"),
-      targetProgress: 0.56,
+      targetProgress: 0.54,
       project: p1,
     },
     {
       index: "03",
       label: shortProjectLabel(p2, "项目 03"),
-      targetProgress: 0.88,
+      targetProgress: 0.73,
       project: p2,
     },
   ];
 }
 
 export function getSlideIndexForProgress(progress: number): number {
-  if (progress < 0.42) return 0;
-  if (progress < 0.74) return 1;
+  if (progress < 0.44) return 0;
+  if (progress < 0.64) return 1;
   return 2;
+}
+
+export type ShowcaseStagePhase = "opening" | "fullscreen" | "closing";
+
+export function getShowcasePhaseForProgress(progress: number): ShowcaseStagePhase {
+  if (progress < 0.27) return "opening";
+  if (progress <= 0.78) return "fullscreen";
+  return "closing";
 }

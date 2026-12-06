@@ -80,8 +80,67 @@ function StudioSceneContent({
       s.smoothPointerY = s.pointerY;
     }
 
-    camera.position.set(s.cameraX, s.cameraY, s.cameraZ);
-    lookTarget.set(s.cameraLookX, s.cameraLookY, s.cameraLookZ);
+    let targetCamX = s.cameraX;
+    let targetCamY = s.cameraY;
+    let targetCamZ = s.cameraZ;
+    let targetLookX = s.cameraLookX;
+    let targetLookY = s.cameraLookY;
+    let targetLookZ = s.cameraLookZ;
+
+    // Aspect-aware exact fullscreen camera framing so the 3D display fills 100% of the viewport
+    const blend = THREE.MathUtils.clamp(s.fullscreenBlend, 0, 1);
+    if (blend > 0.0001 && camera instanceof THREE.PerspectiveCamera) {
+      const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const aspect = Math.max(0.35, camera.aspect || 1);
+
+      let screenCenterX: number;
+      let screenCenterY: number;
+      let screenCenterZ: number;
+      let screenW: number;
+      let screenH: number;
+      let maxCropRatio: number;
+
+      if (deviceMode === "desktop") {
+        // Exact geometric center of displayPanel accounting for current hinge angle
+        const cosA = Math.cos(s.laptopLidAngle);
+        const sinA = Math.sin(s.laptopLidAngle);
+        const localY = 0.047 + 0.955 * cosA - 0.0242 * sinA;
+        const localZ = -0.946 + 0.955 * sinA + 0.0242 * cosA;
+        screenCenterX = s.laptopPosX;
+        screenCenterY = s.laptopPosY + localY * s.laptopScale;
+        screenCenterZ = s.laptopPosZ + localZ * s.laptopScale;
+        screenW = 2.68 * s.laptopScale;
+        screenH = 1.72 * s.laptopScale;
+        maxCropRatio = 1.22;
+      } else {
+        screenCenterX = s.phonePosX;
+        screenCenterY = s.phonePosY;
+        screenCenterZ = s.phonePosZ + 0.0478 * s.phoneScale;
+        screenW = 0.855 * s.phoneScale;
+        screenH = 1.895 * s.phoneScale;
+        maxCropRatio = 1.18;
+      }
+
+      const distFitHeight = screenH / (2 * tanHalfFov);
+      const distFitWidth = screenW / (2 * tanHalfFov * aspect);
+      // Cover viewport edge-to-edge past rounded display corners while capping crop on extreme ratios
+      const distCover = Math.min(distFitHeight, distFitWidth) * 0.955;
+      const distFullscreen = Math.max(distCover, distFitHeight / maxCropRatio);
+
+      const fsCamX = screenCenterX;
+      const fsCamY = screenCenterY;
+      const fsCamZ = screenCenterZ + distFullscreen;
+
+      targetCamX = THREE.MathUtils.lerp(targetCamX, fsCamX, blend);
+      targetCamY = THREE.MathUtils.lerp(targetCamY, fsCamY, blend);
+      targetCamZ = THREE.MathUtils.lerp(targetCamZ, fsCamZ, blend);
+      targetLookX = THREE.MathUtils.lerp(targetLookX, screenCenterX, blend);
+      targetLookY = THREE.MathUtils.lerp(targetLookY, screenCenterY, blend);
+      targetLookZ = THREE.MathUtils.lerp(targetLookZ, screenCenterZ, blend);
+    }
+
+    camera.position.set(targetCamX, targetCamY, targetCamZ);
+    lookTarget.set(targetLookX, targetLookY, targetLookZ);
     camera.lookAt(lookTarget);
   });
 
@@ -161,11 +220,11 @@ export function DeviceStoryCanvas({
   onRegisterInvalidate,
 }: DeviceStoryCanvasProps) {
   const initialCameraPos: [number, number, number] =
-    deviceMode === "mobile" ? [0, 0.02, 5.15] : [0, 1.05, 5.5];
+    deviceMode === "mobile" ? [0, 0.06, 5.3] : [0, 1.15, 5.45];
 
   return (
     <Canvas
-      dpr={[1, 1.25]}
+      dpr={[1, 1.5]}
       frameloop="demand"
       camera={{ position: initialCameraPos, fov: 35, near: 0.1, far: 30 }}
       gl={{

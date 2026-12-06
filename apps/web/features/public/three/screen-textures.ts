@@ -223,27 +223,32 @@ function drawDesktopProjectScreen(
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  const { width, height } = canvas;
+  const width = 1024;
+  const height = 640;
+  const scaleX = canvas.width / width;
+  const scaleY = canvas.height / height;
+  ctx.save();
+  ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
 
   drawStudioBackdrop(ctx, width, height);
 
-  // Minimal desktop menu bar
-  ctx.fillStyle = "rgba(8, 12, 19, 0.88)";
-  ctx.fillRect(0, 0, width, 30);
-  ctx.fillStyle = "#e8f0fa";
-  ctx.font = '600 11px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-  ctx.fillText(ownerName, 22, 19);
+  // Subtle desktop top status strip (kept slim so fullscreen top utility bar stays clear)
+  ctx.fillStyle = "rgba(8, 12, 19, 0.72)";
+  ctx.fillRect(0, 0, width, 26);
+  ctx.fillStyle = "rgba(232, 240, 250, 0.78)";
+  ctx.font = '600 10px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+  ctx.fillText(ownerName, 24, 17);
   ctx.textAlign = "right";
-  ctx.fillStyle = "rgba(232, 240, 250, 0.72)";
+  ctx.fillStyle = "rgba(232, 240, 250, 0.6)";
   ctx.font = '500 10px "IBM Plex Mono", monospace';
-  ctx.fillText(`CASE ${indexLabel}`, width - 22, 19);
+  ctx.fillText(`CASE ${indexLabel}`, width - 24, 17);
   ctx.textAlign = "left";
 
-  // Floating application window
-  const winX = 32;
-  const winY = 46;
-  const winW = width - 64;
-  const winH = height - 76;
+  // Centered floating application window with top/bottom HUD safe zones for 100% fullscreen viewing
+  const winX = 42;
+  const winY = 92;
+  const winW = width - 84;
+  const winH = height - 184;
   drawRoundedRect(ctx, winX, winY, winW, winH, 16);
   ctx.fillStyle = "rgba(15, 21, 31, 0.94)";
   ctx.fill();
@@ -268,7 +273,7 @@ function drawDesktopProjectScreen(
   ctx.fillText(`/projects/${project?.slug ?? "featured"}`, winX + winW / 2, winY + 20);
   ctx.textAlign = "left";
 
-  const colX = winX + 32;
+  const colX = winX + 30;
   const title = project?.title || `${ownerName} · 全栈工程作品`;
   const role = project?.role || "全栈与多端研发工程师";
   const summary =
@@ -279,38 +284,38 @@ function drawDesktopProjectScreen(
       : ["Vue 3", "React", "TypeScript", "Node.js", "UniApp 3", "Docker"];
 
   // Index pill
-  drawRoundedRect(ctx, colX, winY + 56, 138, 24, 12);
+  drawRoundedRect(ctx, colX, winY + 50, 138, 24, 12);
   ctx.fillStyle = "rgba(83, 231, 195, 0.15)";
   ctx.fill();
   ctx.fillStyle = "#53e7c3";
   ctx.font = '600 10px "IBM Plex Mono", monospace';
-  ctx.fillText(`PROJECT · ${indexLabel}`, colX + 14, winY + 72);
+  ctx.fillText(`PROJECT · ${indexLabel}`, colX + 14, winY + 66);
 
   // Title
   ctx.fillStyle = "#f4f8ff";
-  ctx.font = '600 28px "Instrument Sans Variable", -apple-system, "PingFang SC", sans-serif';
-  const afterTitleY = drawWrappedText(ctx, title, colX, winY + 118, 430, 38, 2);
+  ctx.font = '600 26px "Instrument Sans Variable", -apple-system, "PingFang SC", sans-serif';
+  const afterTitleY = drawWrappedText(ctx, title, colX, winY + 108, 430, 35, 2);
 
   // Role
   ctx.fillStyle = "#53e7c3";
-  ctx.font = '500 13px "IBM Plex Mono", -apple-system, "PingFang SC", sans-serif';
-  ctx.fillText(role.slice(0, 32), colX, afterTitleY + 10);
+  ctx.font = '500 12.5px "IBM Plex Mono", -apple-system, "PingFang SC", sans-serif';
+  ctx.fillText(role.slice(0, 32), colX, afterTitleY + 8);
 
   // Summary
   ctx.fillStyle = "#b4c2d1";
-  ctx.font = '400 14px -apple-system, "PingFang SC", sans-serif';
-  drawWrappedText(ctx, summary, colX, afterTitleY + 42, 420, 24, 4);
+  ctx.font = '400 13.5px -apple-system, "PingFang SC", sans-serif';
+  drawWrappedText(ctx, summary, colX, afterTitleY + 36, 422, 22, 4);
 
   // Tech stack chips
   let chipX = colX;
-  let chipY = winY + winH - 90;
+  let chipY = winY + winH - 76;
   ctx.font = '500 11px "IBM Plex Mono", monospace';
   for (const tech of stack) {
     const label = tech.length > 18 ? `${tech.slice(0, 17)}…` : tech;
     const chipW = ctx.measureText(label).width + 20;
-    if (chipX + chipW > colX + 430) {
+    if (chipX + chipW > colX + 432) {
       chipX = colX;
-      chipY += 32;
+      chipY += 30;
     }
     drawRoundedRect(ctx, chipX, chipY, chipW, 24, 12);
     ctx.fillStyle = "rgba(255, 255, 255, 0.06)";
@@ -324,11 +329,11 @@ function drawDesktopProjectScreen(
   }
 
   // Right visual panel
-  const cardX = winX + winW - 432;
-  const cardY = winY + 54;
-  const cardW = 400;
-  const cardH = winH - 82;
-  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 18);
+  const cardX = winX + winW - 420;
+  const cardY = winY + 48;
+  const cardW = 394;
+  const cardH = winH - 68;
+  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 16);
   ctx.fillStyle = "#111824";
   ctx.fill();
   ctx.strokeStyle = "rgba(242, 246, 252, 0.12)";
@@ -337,11 +342,11 @@ function drawDesktopProjectScreen(
 
   if (coverImage && coverImage.naturalWidth > 0) {
     ctx.save();
-    drawRoundedRect(ctx, cardX + 10, cardY + 10, cardW - 20, cardH - 60, 12);
+    drawRoundedRect(ctx, cardX + 10, cardY + 10, cardW - 20, cardH - 52, 12);
     ctx.clip();
     const imgRatio = coverImage.naturalWidth / coverImage.naturalHeight;
     const targetW = cardW - 20;
-    const targetH = cardH - 60;
+    const targetH = cardH - 52;
     const targetRatio = targetW / targetH;
     let drawW = targetW;
     let drawH = targetH;
@@ -358,10 +363,10 @@ function drawDesktopProjectScreen(
     ctx.restore();
   } else {
     if (project?.slug === "ordz-rush-game") {
-      drawRushMiniArtwork(ctx, cardX + 16, cardY + 16, cardW - 32, 188);
+      drawRushMiniArtwork(ctx, cardX + 14, cardY + 14, cardW - 28, 174);
     } else {
-      drawRoundedRect(ctx, cardX + 16, cardY + 16, cardW - 32, 188, 14);
-      const panelGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + 204);
+      drawRoundedRect(ctx, cardX + 14, cardY + 14, cardW - 28, 174, 14);
+      const panelGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + 188);
       panelGrad.addColorStop(0, "rgba(83, 231, 195, 0.22)");
       panelGrad.addColorStop(0.55, "rgba(96, 152, 255, 0.14)");
       panelGrad.addColorStop(1, "rgba(18, 25, 37, 0.92)");
@@ -374,8 +379,8 @@ function drawDesktopProjectScreen(
       ctx.beginPath();
       const pts = [0.74, 0.56, 0.62, 0.4, 0.45, 0.26, 0.31, 0.16, 0.2, 0.12];
       pts.forEach((p, idx) => {
-        const px = cardX + 34 + idx * 36;
-        const py = cardY + 46 + p * 126;
+        const px = cardX + 32 + idx * 35;
+        const py = cardY + 42 + p * 116;
         if (idx === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
       });
@@ -383,33 +388,34 @@ function drawDesktopProjectScreen(
 
       ctx.fillStyle = "rgba(242, 246, 252, 0.85)";
       ctx.font = '600 10px "IBM Plex Mono", monospace';
-      ctx.fillText("PRODUCTION ARCHITECTURE · LIVE METRICS", cardX + 30, cardY + 42);
+      ctx.fillText("PRODUCTION ARCHITECTURE · LIVE METRICS", cardX + 28, cardY + 38);
     }
 
     const metrics = getProjectKpis(project);
     metrics.forEach((m, idx) => {
-      const mx = cardX + 16 + idx * 125;
-      drawRoundedRect(ctx, mx, cardY + 224, 117, 114, 14);
+      const mx = cardX + 14 + idx * 124;
+      drawRoundedRect(ctx, mx, cardY + 202, 116, 114, 14);
       ctx.fillStyle = "rgba(255, 255, 255, 0.045)";
       ctx.fill();
       ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
       ctx.stroke();
       ctx.fillStyle = "#94a3b8";
       ctx.font = '500 11px "IBM Plex Mono", -apple-system, "PingFang SC", sans-serif';
-      ctx.fillText(m.k, mx + 14, cardY + 256);
+      ctx.fillText(m.k, mx + 14, cardY + 234);
       ctx.fillStyle = "#f4f8ff";
       ctx.font = '600 22px "Instrument Sans Variable", -apple-system, "PingFang SC", sans-serif';
-      ctx.fillText(m.v, mx + 14, cardY + 304);
+      ctx.fillText(m.v, mx + 14, cardY + 282);
     });
   }
 
   ctx.fillStyle = "#94a3b8";
   ctx.font = '500 11px "IBM Plex Mono", monospace';
-  ctx.fillText(project?.period || "2020.08 — 2026.06", cardX + 18, cardY + cardH - 18);
+  ctx.fillText(project?.period || "2020.08 — 2026.06", cardX + 16, cardY + cardH - 18);
   ctx.fillStyle = "#53e7c3";
   ctx.textAlign = "right";
-  ctx.fillText("查看详情 →", cardX + cardW - 18, cardY + cardH - 18);
+  ctx.fillText("LIVE CASE · FULLSCREEN", cardX + cardW - 16, cardY + cardH - 18);
   ctx.textAlign = "left";
+  ctx.restore();
 }
 
 function drawMobileProjectScreen(
@@ -421,58 +427,63 @@ function drawMobileProjectScreen(
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  const { width, height } = canvas;
+  const width = 540;
+  const height = 1170;
+  const scaleX = canvas.width / width;
+  const scaleY = canvas.height / height;
+  ctx.save();
+  ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
 
   drawStudioBackdrop(ctx, width, height);
 
-  // Clean status bar
-  ctx.fillStyle = "#f4f8ff";
-  ctx.font = "600 18px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText("9:41", 36, 48);
+  // Clean subtle status bar (visible during 3D hero framing; top safe zone keeps real content clear at fullscreen)
+  ctx.fillStyle = "rgba(244, 248, 255, 0.72)";
+  ctx.font = "600 17px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText("9:41", 34, 48);
   ctx.textAlign = "right";
-  ctx.font = '600 14px "IBM Plex Mono", monospace';
-  ctx.fillText("5G  100%", width - 36, 46);
+  ctx.font = '600 13px "IBM Plex Mono", monospace';
+  ctx.fillText("5G  100%", width - 34, 46);
   ctx.textAlign = "left";
 
-  // Project badge
-  drawRoundedRect(ctx, 32, 96, 176, 32, 16);
+  // Project badge (positioned safely below navbar + top utility bar in fullscreen)
+  drawRoundedRect(ctx, 32, 188, 176, 32, 16);
   ctx.fillStyle = "rgba(83, 231, 195, 0.16)";
   ctx.fill();
   ctx.fillStyle = "#53e7c3";
   ctx.font = '600 12px "IBM Plex Mono", monospace';
-  ctx.fillText(`PROJECT · ${indexLabel}`, 50, 117);
+  ctx.fillText(`PROJECT · ${indexLabel}`, 50, 209);
 
   // Title
   ctx.fillStyle = "#f4f8ff";
-  ctx.font = '600 32px "Instrument Sans Variable", -apple-system, "PingFang SC", sans-serif';
+  ctx.font = '600 31px "Instrument Sans Variable", -apple-system, "PingFang SC", sans-serif';
   const nextY = drawWrappedText(
     ctx,
     project?.title || `${ownerName} · 移动端作品`,
     32,
-    176,
+    264,
     width - 64,
-    42,
+    40,
     2,
   );
 
   // Summary
   ctx.fillStyle = "#a7b6c8";
-  ctx.font = '400 18px -apple-system, "PingFang SC", sans-serif';
+  ctx.font = '400 17px -apple-system, "PingFang SC", sans-serif';
   drawWrappedText(
     ctx,
     project?.summary ||
       "涵盖 Android / iOS / 鸿蒙 NEXT 多端应用架构、流式 AI 交互与跨端小游戏工程实践。",
     32,
-    nextY + 14,
+    nextY + 12,
     width - 64,
-    28,
+    26,
     3,
   );
 
   // Central preview panel
-  const boxY = 398;
-  const boxH = 420;
-  drawRoundedRect(ctx, 32, boxY, width - 64, boxH, 28);
+  const boxY = 468;
+  const boxH = 392;
+  drawRoundedRect(ctx, 32, boxY, width - 64, boxH, 26);
   ctx.fillStyle = "#121a26";
   ctx.fill();
   ctx.strokeStyle = "rgba(242, 246, 252, 0.14)";
@@ -481,29 +492,29 @@ function drawMobileProjectScreen(
 
   if (coverImage && coverImage.naturalWidth > 0) {
     ctx.save();
-    drawRoundedRect(ctx, 42, boxY + 10, width - 84, boxH - 20, 22);
+    drawRoundedRect(ctx, 42, boxY + 10, width - 84, boxH - 20, 20);
     ctx.clip();
     ctx.drawImage(coverImage, 42, boxY + 10, width - 84, boxH - 20);
     ctx.restore();
   } else {
     if (project?.slug === "ordz-rush-game") {
-      drawRushMiniArtwork(ctx, 48, boxY + 18, width - 96, 210);
+      drawRushMiniArtwork(ctx, 48, boxY + 16, width - 96, 196);
     } else {
       const grad = ctx.createLinearGradient(32, boxY, width - 32, boxY + boxH);
       grad.addColorStop(0, "rgba(83, 231, 195, 0.24)");
       grad.addColorStop(0.55, "rgba(96, 152, 255, 0.18)");
       grad.addColorStop(1, "rgba(18, 25, 37, 0.92)");
-      drawRoundedRect(ctx, 48, boxY + 18, width - 96, 200, 20);
+      drawRoundedRect(ctx, 48, boxY + 16, width - 96, 188, 18);
       ctx.fillStyle = grad;
       ctx.fill();
 
       ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
       ctx.font = '600 12px "IBM Plex Mono", monospace';
-      ctx.fillText(project?.role?.slice(0, 28) || "MOBILE & CROSS-PLATFORM", 68, boxY + 52);
+      ctx.fillText(project?.role?.slice(0, 28) || "MOBILE & CROSS-PLATFORM", 68, boxY + 48);
 
       ctx.fillStyle = "#ffffff";
-      ctx.font = '600 22px "Instrument Sans Variable", -apple-system, "PingFang SC", sans-serif';
-      ctx.fillText("Android · iOS · 鸿蒙 · 小程序", 68, boxY + 92);
+      ctx.font = '600 21px "Instrument Sans Variable", -apple-system, "PingFang SC", sans-serif';
+      ctx.fillText("Android · iOS · 鸿蒙 · 小程序", 68, boxY + 86);
 
       ctx.strokeStyle = "#53e7c3";
       ctx.lineWidth = 3;
@@ -511,7 +522,7 @@ function drawMobileProjectScreen(
       const wave = [0.78, 0.62, 0.68, 0.46, 0.5, 0.3, 0.34, 0.18, 0.22];
       wave.forEach((p, idx) => {
         const wx = 68 + idx * 46;
-        const wy = boxY + 114 + p * 84;
+        const wy = boxY + 106 + p * 78;
         if (idx === 0) ctx.moveTo(wx, wy);
         else ctx.lineTo(wx, wy);
       });
@@ -520,22 +531,22 @@ function drawMobileProjectScreen(
 
     const metrics = getProjectKpis(project);
     metrics.forEach((item, idx) => {
-      const ry = boxY + 244 + idx * 52;
-      drawRoundedRect(ctx, 48, ry, width - 96, 42, 12);
+      const ry = boxY + 224 + idx * 49;
+      drawRoundedRect(ctx, 48, ry, width - 96, 40, 12);
       ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
       ctx.fill();
       ctx.fillStyle = "#dbe4f0";
       ctx.font = '500 15px -apple-system, "PingFang SC", sans-serif';
-      ctx.fillText(item.k, 66, ry + 27);
+      ctx.fillText(item.k, 66, ry + 26);
       ctx.fillStyle = "#53e7c3";
       ctx.font = '600 15px "IBM Plex Mono", -apple-system, "PingFang SC", sans-serif';
       ctx.textAlign = "right";
-      ctx.fillText(item.v, width - 66, ry + 27);
+      ctx.fillText(item.v, width - 66, ry + 26);
       ctx.textAlign = "left";
     });
   }
 
-  // Stack pills
+  // Stack pills (safely above bottom dock in fullscreen)
   const stack =
     project?.stack && project.stack.length > 0
       ? project.stack.slice(0, 3)
@@ -546,31 +557,31 @@ function drawMobileProjectScreen(
     const label = tech.length > 15 ? `${tech.slice(0, 14)}…` : tech;
     const w = ctx.measureText(label).width + 24;
     if (sx + w > width - 32) break;
-    drawRoundedRect(ctx, sx, 856, w, 36, 18);
+    drawRoundedRect(ctx, sx, 892, w, 36, 18);
     ctx.fillStyle = "rgba(255, 255, 255, 0.07)";
     ctx.fill();
     ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.fillStyle = "#eef4fc";
-    ctx.fillText(label, sx + 13, 879);
+    ctx.fillText(label, sx + 13, 915);
     sx += w + 10;
   }
 
-  // CTA button inside phone screen (project-focused, no phone model name)
-  drawRoundedRect(ctx, 32, height - 156, width - 64, 62, 31);
+  // Subtle timeline metadata line above bottom dock safe zone
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = '500 13px "IBM Plex Mono", monospace';
+  ctx.fillText(project?.period || "2020.08 — 2026.06", 34, 964);
   ctx.fillStyle = "#53e7c3";
-  ctx.fill();
-  ctx.fillStyle = "#080c12";
-  ctx.font = '600 19px "Instrument Sans Variable", -apple-system, "PingFang SC", sans-serif';
-  ctx.textAlign = "center";
-  ctx.fillText("查看完整案例详情 →", width / 2, height - 119);
+  ctx.textAlign = "right";
+  ctx.fillText("FULLSCREEN SHOWCASE", width - 34, 964);
   ctx.textAlign = "left";
 
   // Home indicator bar
   drawRoundedRect(ctx, width / 2 - 80, height - 28, 160, 6, 3);
-  ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.34)";
   ctx.fill();
+  ctx.restore();
 }
 
 /**
@@ -674,8 +685,9 @@ export function createScreenTextures(
   if (mode === "mobile") {
     const canvases = selected.map((proj, idx) => {
       const c = document.createElement("canvas");
-      c.width = 540;
-      c.height = 1170;
+      // 4/3x HiDPI backing store (720x1560) for crisp edge-to-edge fullscreen mobile display
+      c.width = 720;
+      c.height = 1560;
       drawMobileProjectScreen(c, proj, ownerName, `0${idx + 1}`);
       return c;
     }) as [HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement];
@@ -709,8 +721,9 @@ export function createScreenTextures(
 
   const canvases = selected.map((proj, idx) => {
     const c = document.createElement("canvas");
-    c.width = 1024;
-    c.height = 640;
+    // 1.5x HiDPI backing store (1536x960) so fullscreen zoomed laptop screen stays razor sharp
+    c.width = 1536;
+    c.height = 960;
     drawDesktopProjectScreen(c, proj, ownerName, `0${idx + 1}`);
     return c;
   }) as [HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement];

@@ -23,6 +23,7 @@ export function LaptopModel({ storyRef, screens, keyboardTexture }: LaptopModelP
   const rootRef = useRef<THREE.Group>(null);
   const lidPivotRef = useRef<THREE.Group>(null);
   const screenMeshRef = useRef<THREE.Mesh>(null);
+  const notchMeshRef = useRef<THREE.Mesh>(null);
 
   const geometries = useMemo(() => {
     const baseChassis = createExtrudedSlabGeometry(2.86, 1.98, 0.092, 0.098, 0.011, 0.011, 10);
@@ -90,17 +91,27 @@ export function LaptopModel({ storyRef, screens, keyboardTexture }: LaptopModelP
     const lidPivot = lidPivotRef.current;
     if (!root || !lidPivot) return;
 
+    // Dampen pointer parallax completely as the screen fills the viewport
     const zoomDamp = THREE.MathUtils.clamp((state.cameraZ - 2.4) / 2.2, 0.15, 1);
+    const parallaxDamp = zoomDamp * (1 - THREE.MathUtils.clamp(state.fullscreenBlend, 0, 1));
 
     root.position.set(state.laptopPosX, state.laptopPosY, state.laptopPosZ);
     root.rotation.set(
-      state.laptopRotX + state.smoothPointerY * 0.032 * zoomDamp,
-      state.laptopRotY + state.smoothPointerX * 0.055 * zoomDamp,
+      state.laptopRotX + state.smoothPointerY * 0.032 * parallaxDamp,
+      state.laptopRotY + state.smoothPointerX * 0.055 * parallaxDamp,
       0,
     );
     root.scale.setScalar(state.laptopScale);
 
     lidPivot.rotation.x = state.laptopLidAngle;
+
+    // Retract camera notch cleanly as viewport transitions to full-bleed screen immersion
+    const notch = notchMeshRef.current;
+    if (notch) {
+      const notchVis = 1 - THREE.MathUtils.smoothstep(state.fullscreenBlend, 0.55, 0.88);
+      notch.scale.set(1, Math.max(0.001, notchVis), 1);
+      notch.visible = notchVis > 0.01;
+    }
 
     const openFactor = THREE.MathUtils.clamp(
       1 - (state.laptopLidAngle + 0.18) / (Math.PI * 0.48 + 0.18),
@@ -167,6 +178,7 @@ export function LaptopModel({ storyRef, screens, keyboardTexture }: LaptopModelP
           position={[0, 0.955, 0.0242]}
         />
         <mesh
+          ref={notchMeshRef}
           geometry={geometries.cameraNotch}
           material={materials.bezel}
           position={[0, 1.785, 0.026]}

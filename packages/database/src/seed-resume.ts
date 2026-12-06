@@ -10,6 +10,7 @@ import {
   revisionTaxonomies,
   type ContentKind,
 } from "./schema/content.js";
+import { RESUME_BLOG_POST_DEFINITIONS } from "./seed-resume-posts.js";
 
 export interface SeedResumeResult {
   upserted: number;
@@ -285,13 +286,29 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
       payload: { label: "SSE 流式解析", description: null },
       sortOrder: 1,
     });
+    const tagReactAgent = await upsertPublishedEntry(tx, {
+      kind: "tag",
+      scope: "post",
+      slug: "react-agent",
+      title: "ReAct Agent",
+      payload: { label: "ReAct Agent", description: null },
+      sortOrder: 2,
+    });
     const tagElectron = await upsertPublishedEntry(tx, {
       kind: "tag",
       scope: "post",
       slug: "electron",
       title: "Electron",
       payload: { label: "Electron", description: null },
-      sortOrder: 2,
+      sortOrder: 3,
+    });
+    const tagSqlite3 = await upsertPublishedEntry(tx, {
+      kind: "tag",
+      scope: "post",
+      slug: "sqlite3",
+      title: "SQLite3",
+      payload: { label: "SQLite3", description: null },
+      sortOrder: 4,
     });
     const tagBitcoin = await upsertPublishedEntry(tx, {
       kind: "tag",
@@ -299,9 +316,9 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
       slug: "bitcoin",
       title: "Bitcoin / Taproot",
       payload: { label: "Bitcoin / Taproot", description: null },
-      sortOrder: 3,
+      sortOrder: 5,
     });
-    upserted += 3;
+    upserted += 5;
 
     const experiences: Array<{
       slug: string;
@@ -933,102 +950,33 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
       upserted += 1;
     }
 
-    const posts = [
-      {
-        slug: "wonderai-streaming-react-engine",
-        title: "WonderAI 流式解析引擎：跨分片状态机与客户端 ReAct 工具闭环实践",
-        summary:
-          "拆解在千万级用户 AI 简历编辑器中，如何通过原生 ReadableStream 断行缓冲、跨分片状态机与串行工具队列解决标记撕裂、画布联动与二段 SSE 续写。",
-        taxonomyEntryIds: [postCatAi, tagSse],
-        isFeatured: true,
-        readingMinutes: 6,
-        bodyJson: {
-          type: "doc",
-          content: [
-            {
-              type: "heading",
-              attrs: { level: 2 },
-              content: [{ type: "text", text: "跨分片状态机与安全尾巴窗口" }],
-            },
-            {
-              type: "paragraph",
-              content: [
-                {
-                  type: "text",
-                  text: "在 WonderAI 对话改写场景中，服务端通过 SSE 连续输出正文 Markdown、工具调用标记及 10+ 种生成式 UI 卡片。通过原生 fetch + ReadableStream 断行缓冲与 createMarkerStreamTransformer 跨分片状态机，可彻底消除分包边界导致的标记撕裂问题，并驱动客户端串行 ReAct 工具队列联动 CVReader/CVEditor 同步画布及二段续写。",
-                },
-              ],
-            },
-          ],
-        },
-      },
-      {
-        slug: "electron-sqlite-incremental-migration",
-        title: "Electron + SQLite3 分层桌面架构与 PRAGMA 增量迁移实践",
-        summary:
-          "总结 B4fomo 桌面端交易平台在 Electron 主进程落地 IPC 网关、SQLite3 外键级联建模与 PRAGMA table_info 版本化无损升级的工程设计。",
-        taxonomyEntryIds: [postCatDesktop, tagElectron],
-        isFeatured: false,
-        readingMinutes: 5,
-        bodyJson: {
-          type: "doc",
-          content: [
-            {
-              type: "heading",
-              attrs: { level: 2 },
-              content: [{ type: "text", text: "主进程分层边界与无损增量迁移" }],
-            },
-            {
-              type: "paragraph",
-              content: [
-                {
-                  type: "text",
-                  text: "在 Electron 主进程落地 IPC 网关 → Actions 路由 → Controller → SQLite3 DAO 四层边界，并基于 PRAGMA table_info 自省实现幂等增量迁移，可保障客户端跨多版本自动升级时本地交易策略与历史记录零丢失。",
-                },
-              ],
-            },
-          ],
-        },
-      },
-      {
-        slug: "bitcoin-multi-wallet-signature-verification",
-        title: "比特币多钱包统一鉴权：ECDSA 公钥恢复与 Taproot P2TR 验签微服务设计",
-        summary:
-          "复盘 Ordz Games 独立 Express 密码学验签微服务，如何兼容 UniSat、Xverse、OKX 等六大比特币钱包并完成 Taproot P2TR 地址派生校验与防重放登录闭环。",
-        taxonomyEntryIds: [postCatCrypto, tagBitcoin],
-        isFeatured: false,
-        readingMinutes: 5,
-        bodyJson: {
-          type: "doc",
-          content: [
-            {
-              type: "heading",
-              attrs: { level: 2 },
-              content: [{ type: "text", text: "多比特币钱包验签与 Taproot P2TR 地址校验" }],
-            },
-            {
-              type: "paragraph",
-              content: [
-                {
-                  type: "text",
-                  text: "通过独立容器化 Express 服务封装 bitcore-lib Compact ECDSA 公钥恢复、bitcoinjs-message 兼容校验与 bitcoinjs-lib + tiny-secp256k1 Taproot P2TR 地址派生比对，结合前端加盐混淆 nonce_token 实现安全的多钱包防重放登录闭环。",
-                },
-              ],
-            },
-          ],
-        },
-      },
-    ];
+    const postCategoryIdBySlug: Record<string, string> = {
+      "ai-engineering": postCatAi,
+      "desktop-architecture": postCatDesktop,
+      "security-crypto": postCatCrypto,
+    };
+    const postTagIdBySlug: Record<string, string> = {
+      "sse-stream": tagSse,
+      "react-agent": tagReactAgent,
+      electron: tagElectron,
+      sqlite3: tagSqlite3,
+      bitcoin: tagBitcoin,
+    };
 
-    for (const post of posts) {
+    for (const post of RESUME_BLOG_POST_DEFINITIONS) {
+      const taxonomyEntryIds = [
+        postCategoryIdBySlug[post.categorySlug],
+        ...post.tagSlugs.map((tagSlug) => postTagIdBySlug[tagSlug]),
+      ].filter((id): id is string => Boolean(id));
+
       await upsertPublishedEntry(tx, {
         kind: "post",
         slug: post.slug,
         title: post.title,
         summary: post.summary,
-        isFeatured: post.isFeatured,
+        isFeatured: post.featured,
         authorEntryId: profileEntryId,
-        taxonomyEntryIds: post.taxonomyEntryIds,
+        taxonomyEntryIds,
         bodyJson: post.bodyJson,
         payload: { readingMinutes: post.readingMinutes },
         seo: {
