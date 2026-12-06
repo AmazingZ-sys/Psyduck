@@ -60,31 +60,31 @@ test.describe("Stage 5: Device-aware Three.js + R3F + GSAP ScrollTrigger 3D show
       {
         name: "stage5-desktop-opening",
         ratio: 0.12,
-        expectedSlide: "01 / 03",
+        expectedSlide: "01",
         expectedPhase: "opening",
       },
       {
         name: "stage5-desktop-fullscreen-1",
         ratio: 0.34,
-        expectedSlide: "01 / 03",
+        expectedSlide: "01",
         expectedPhase: "fullscreen",
       },
       {
         name: "stage5-desktop-fullscreen-2",
         ratio: 0.54,
-        expectedSlide: "02 / 03",
+        expectedSlide: "02",
         expectedPhase: "fullscreen",
       },
       {
         name: "stage5-desktop-fullscreen-3",
         ratio: 0.73,
-        expectedSlide: "03 / 03",
+        expectedSlide: "03",
         expectedPhase: "fullscreen",
       },
       {
         name: "stage5-desktop-closing",
         ratio: 0.94,
-        expectedSlide: "03 / 03",
+        expectedSlide: "03",
         expectedPhase: "closing",
       },
     ];
@@ -92,7 +92,7 @@ test.describe("Stage 5: Device-aware Three.js + R3F + GSAP ScrollTrigger 3D show
     for (const beat of beats) {
       await page.evaluate((y) => window.scrollTo(0, y), Math.round(startY + travel * beat.ratio));
       await page.waitForTimeout(550);
-      await expect(showcase).toContainText(beat.expectedSlide);
+      await expect(showcase).toHaveAttribute("data-active-slide", beat.expectedSlide);
       await expect(showcase).toHaveAttribute("data-showcase-phase", beat.expectedPhase);
       if (SCREENSHOT_DIR) {
         await page.screenshot({ path: `${SCREENSHOT_DIR}/${beat.name}.png`, fullPage: false });
@@ -147,9 +147,10 @@ test.describe("Stage 5: Device-aware Three.js + R3F + GSAP ScrollTrigger 3D show
       await expect(showcase).toHaveAttribute("data-showcase-device", "mobile");
 
       // Interactive project slide tabs work smoothly on tablet/mobile
-      await showcase.getByRole("tab").nth(2).click();
+      const thirdTab = showcase.getByRole("tab").nth(2);
+      await thirdTab.click();
       await page.waitForTimeout(500);
-      await expect(showcase).toContainText("03 / 03");
+      await expect(thirdTab).toHaveAttribute("aria-selected", "true");
 
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,

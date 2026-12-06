@@ -13,7 +13,7 @@ import Link from "next/link";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import type { PublicProjectListItem } from "@/lib/server/public-api";
 import { DeviceStoryCanvas } from "./DeviceStoryScene";
 import { StaticDevicePoster } from "./StaticDevicePoster";
@@ -363,17 +363,6 @@ export default function DeviceStoryExperience({
     />
   );
 
-  const stagePhaseLabel =
-    stagePhase === "opening"
-      ? deviceMode === "desktop"
-        ? "展开中"
-        : "入场中"
-      : stagePhase === "fullscreen"
-        ? "全屏展示"
-        : deviceMode === "desktop"
-          ? "收起中"
-          : "退场中";
-
   return (
     <WebGLErrorBoundary fallback={staticFallback}>
       <section
@@ -382,6 +371,7 @@ export default function DeviceStoryExperience({
         data-showcase-mode="webgl-3d"
         data-showcase-device={deviceMode}
         data-showcase-phase={stagePhase}
+        data-active-slide={activeSlide?.index ?? "01"}
         data-canvas-ready={canvasReady ? "true" : "false"}
         className={`relative w-full bg-[#04060a] ${
           deviceMode === "mobile" ? "h-[420vh]" : "h-[460vh]"
@@ -432,26 +422,6 @@ export default function DeviceStoryExperience({
               </span>
             </div>
           ) : null}
-
-          {/* Minimal Top Utility Bar (below 64px sticky navbar, zero hardware spec copy) */}
-          <div className="absolute inset-x-0 top-[4.65rem] z-30 mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-8">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-[#090d14]/85 px-3.5 py-1.5">
-              <span className="h-2 w-2 rounded-full bg-[#53e7c3]" aria-hidden="true" />
-              <span className="font-mono text-[11px] tracking-[0.14em] text-[#53e7c3]">
-                {activeSlide?.index ?? "01"} / 03
-              </span>
-              <span className="h-3 w-px bg-white/15" aria-hidden="true" />
-              <span className="text-[11px] font-medium text-white/75">{stagePhaseLabel}</span>
-            </div>
-
-            <a
-              href="#featured-projects"
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#090d14]/85 px-3.5 py-1.5 text-xs font-medium text-white/80 transition-colors hover:border-white/30 hover:text-white"
-            >
-              <span>跳过演示</span>
-              <ArrowDown className="h-3.5 w-3.5" />
-            </a>
-          </div>
 
           {/* Minimal Bottom Project Dock (compact single-row on mobile, zero backdrop-blur) */}
           <div className="absolute inset-x-0 bottom-4 z-30 mx-auto max-w-7xl space-y-2.5 px-4 sm:px-8">

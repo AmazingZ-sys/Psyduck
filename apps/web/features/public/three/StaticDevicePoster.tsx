@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight, Monitor, Smartphone } from "lucide-react";
+import { ArrowUpRight, Monitor, Smartphone } from "lucide-react";
 import type { PublicProjectListItem } from "@/lib/server/public-api";
 import { buildShowcaseSlides, type ShowcaseDeviceMode } from "./story-state";
 
@@ -163,14 +163,6 @@ export function StaticDevicePoster({
               {modeLabel} · {activeSlide?.index ?? "01"} / 03
             </h2>
           </div>
-
-          <a
-            href="#featured-projects"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-white/75 transition-colors hover:border-white/30 hover:text-white"
-          >
-            <span>跳过演示</span>
-            <ArrowDown className="h-3.5 w-3.5" />
-          </a>
         </div>
 
         <div className="mt-8 grid items-center gap-8 lg:grid-cols-12">
