@@ -10,10 +10,10 @@ function webUrl(path: string): string {
   return new URL(path, PUBLIC_WEB_URL).href;
 }
 
-test.describe("Stage 5: Three.js + R3F + Drei + GSAP ScrollTrigger 3D interactions", () => {
+test.describe("Stage 5: Device-aware Three.js + R3F + GSAP ScrollTrigger 3D showcase", () => {
   test.skip(!PUBLIC_WEB_URL, "Requires live Stage 5 E2E server");
 
-  test("desktop 1440px: lazy-loads 3D scene, synchronizes GSAP ScrollTrigger pin/beats, caps DPR <= 1.5, and cleans up on navigation", async ({
+  test("desktop 1440px: lazy-loads laptop-only 3D scene, synchronizes sticky scroll slides, caps DPR <= 1.5, and cleans up on navigation", async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -23,14 +23,12 @@ test.describe("Stage 5: Three.js + R3F + Drei + GSAP ScrollTrigger 3D interactio
     const res = await page.goto(webUrl("/"));
     expect(res?.status()).toBe(200);
 
-    // Hero text is visible before scrolling into 3D section
-    await expect(page.getByRole("heading", { level: 1, name: "Lin Chen" })).toBeVisible();
-
-    // Scroll to the 3D Device Story section to trigger lazy import + WebGL mount
+    // Scroll to the 3D showcase section to trigger lazy import + WebGL mount
     const showcase = page.locator("section[aria-labelledby='device-showcase-heading']");
     await showcase.scrollIntoViewIfNeeded();
 
     await expect(showcase).toHaveAttribute("data-showcase-mode", "webgl-3d", { timeout: 15_000 });
+    await expect(showcase).toHaveAttribute("data-showcase-device", "desktop");
     await expect(showcase).toHaveAttribute("data-canvas-ready", "true", { timeout: 15_000 });
 
     const canvas = showcase.locator("canvas");
@@ -45,41 +43,35 @@ test.describe("Stage 5: Three.js + R3F + Drei + GSAP ScrollTrigger 3D interactio
     expect(dprRatio).toBeGreaterThan(0.5);
     expect(dprRatio).toBeLessThanOrEqual(1.55);
 
-    // Locate GSAP ScrollTrigger pin spacer and verify scroll-synchronized progression across beats
-    const pinBounds = await page.evaluate(() => {
-      const spacer = document.querySelector(".pin-spacer") as HTMLElement | null;
-      if (!spacer) return null;
-      const rect = spacer.getBoundingClientRect();
+    // Locate sticky scroll track bounds
+    const trackBounds = await showcase.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
       return {
         top: rect.top + window.scrollY,
-        height: spacer.offsetHeight,
+        height: rect.height,
       };
     });
-    expect(pinBounds).not.toBeNull();
-    expect(pinBounds!.height).toBeGreaterThan(1500);
+    expect(trackBounds.height).toBeGreaterThan(1500);
 
-    const startY = Math.max(0, pinBounds!.top - 72);
-    const travel = Math.max(800, pinBounds!.height - 900);
+    const startY = trackBounds.top;
+    const travel = Math.max(800, trackBounds.height - 900);
 
     const beats = [
-      { name: "stage5-beat1-closed", ratio: 0.06, expectedChapter: "01 / 04" },
-      { name: "stage5-beat2-open", ratio: 0.36, expectedChapter: "02 / 04" },
-      { name: "stage5-beat3-arch", ratio: 0.56, expectedChapter: "02 / 04" },
-      { name: "stage5-beat4-phone", ratio: 0.78, expectedChapter: "03 / 04" },
-      { name: "stage5-beat5-dual", ratio: 0.96, expectedChapter: "04 / 04" },
+      { name: "stage5-desktop-slide1", ratio: 0.12, expectedSlide: "01 / 03" },
+      { name: "stage5-desktop-slide2", ratio: 0.56, expectedSlide: "02 / 03" },
+      { name: "stage5-desktop-slide3", ratio: 0.9, expectedSlide: "03 / 03" },
     ];
 
     for (const beat of beats) {
       await page.evaluate((y) => window.scrollTo(0, y), Math.round(startY + travel * beat.ratio));
-      // Allow GSAP scrub (0.65s) + R3F frame render to settle cleanly
-      await page.waitForTimeout(850);
-      await expect(showcase).toContainText(beat.expectedChapter);
+      await page.waitForTimeout(500);
+      await expect(showcase).toContainText(beat.expectedSlide);
       if (SCREENSHOT_DIR) {
         await page.screenshot({ path: `${SCREENSHOT_DIR}/${beat.name}.png`, fullPage: false });
       }
     }
 
-    // Scroll cleanly past the pin into Featured Projects & verify GSAP card stagger completes
+    // Scroll cleanly past sticky track into Featured Projects & verify GSAP card stagger completes
     await page.locator("#featured-projects").scrollIntoViewIfNeeded();
     await page.waitForTimeout(700);
     const firstCardOpacity = await page
@@ -94,23 +86,21 @@ test.describe("Stage 5: Three.js + R3F + Drei + GSAP ScrollTrigger 3D interactio
     );
     expect(overflow).toBeLessThanOrEqual(1);
 
-    // Navigate away -> verify GSAP page transition + clean ScrollTrigger / WebGL teardown
+    // Navigate away -> verify clean WebGL teardown
     await page.getByRole("navigation", { name: "主导航" }).locator('a[href="/projects"]').click();
     await expect(page).toHaveURL(/\/projects$/);
-    await expect(page.locator(".pin-spacer")).toHaveCount(0);
     await expect(page.locator("canvas")).toHaveCount(0);
 
-    // Navigate back to homepage -> verify clean re-mount with single pin-spacer and zero errors
+    // Navigate back to homepage -> verify clean re-mount with zero errors
     await page.getByRole("navigation", { name: "主导航" }).locator('a[href="/"]').click();
     await expect(page).toHaveURL(/\/$/);
     await showcase.scrollIntoViewIfNeeded();
     await expect(showcase).toHaveAttribute("data-canvas-ready", "true", { timeout: 15_000 });
-    await expect(page.locator(".pin-spacer")).toHaveCount(1);
 
     expect(consoleErrors).toEqual([]);
   });
 
-  test("tablet 768px & mobile 390px: never mount WebGL canvas, zero pin traps, zero horizontal overflow", async ({
+  test("tablet 768px & mobile 390px: switches to phone-only showcase with zero horizontal overflow", async ({
     page,
   }) => {
     const viewports = [
@@ -124,15 +114,14 @@ test.describe("Stage 5: Three.js + R3F + Drei + GSAP ScrollTrigger 3D interactio
 
       const showcase = page.locator("section[aria-labelledby='device-showcase-heading']");
       await showcase.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(600);
 
-      await expect(showcase).toHaveAttribute("data-showcase-mode", "static-fallback");
-      await expect(page.locator("canvas")).toHaveCount(0);
-      await expect(page.locator(".pin-spacer")).toHaveCount(0);
+      await expect(showcase).toHaveAttribute("data-showcase-device", "mobile");
 
-      // Interactive chapter tabs still switch smoothly on tablet/mobile
+      // Interactive project slide tabs work smoothly on tablet/mobile
       await showcase.getByRole("tab").nth(2).click();
-      await expect(showcase).toContainText("03 / 04");
+      await page.waitForTimeout(500);
+      await expect(showcase).toContainText("03 / 03");
 
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
@@ -145,7 +134,7 @@ test.describe("Stage 5: Three.js + R3F + Drei + GSAP ScrollTrigger 3D interactio
     }
   });
 
-  test("prefers-reduced-motion: disables 3D canvas & GSAP scroll pinning while keeping full content readable", async ({
+  test("prefers-reduced-motion: disables 3D canvas while keeping device-aware static preview readable", async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -157,13 +146,12 @@ test.describe("Stage 5: Three.js + R3F + Drei + GSAP ScrollTrigger 3D interactio
     await page.waitForTimeout(400);
 
     await expect(showcase).toHaveAttribute("data-showcase-mode", "static-fallback");
+    await expect(showcase).toHaveAttribute("data-showcase-device", "desktop");
     await expect(showcase).toContainText("REDUCED MOTION PREVIEW");
     await expect(page.locator("canvas")).toHaveCount(0);
-    await expect(page.locator(".pin-spacer")).toHaveCount(0);
-    await expect(page.getByText("Orion Distributed Studio").first()).toBeVisible();
   });
 
-  test("WebGL unavailable fallback: gracefully displays static studio showcase without crashing", async ({
+  test("WebGL unavailable fallback: gracefully displays static showcase without crashing", async ({
     page,
   }) => {
     const pageErrors: string[] = [];
@@ -184,8 +172,6 @@ test.describe("Stage 5: Three.js + R3F + Drei + GSAP ScrollTrigger 3D interactio
     await expect(showcase).toHaveAttribute("data-showcase-mode", "static-fallback");
     await expect(showcase).toContainText("WEBGL FALLBACK PREVIEW");
     await expect(page.locator("canvas")).toHaveCount(0);
-    await expect(page.locator(".pin-spacer")).toHaveCount(0);
-    await expect(page.getByText("Orion Distributed Studio").first()).toBeVisible();
     expect(pageErrors).toEqual([]);
   });
 });

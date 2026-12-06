@@ -89,7 +89,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
   const [projectsResult, categories] = await Promise.all([
     getPublicProjectsData({
       page,
-      pageSize: 9,
+      pageSize: 12,
       category,
       featured,
     }),

@@ -1,12 +1,21 @@
 import * as THREE from "three";
 import type { PublicProjectListItem } from "@/lib/server/public-api";
+import { selectShowcaseProjects, type ShowcaseDeviceMode } from "./story-state";
 
-export interface ScreenTextureBundle {
+export interface DesktopTextureBundle {
+  kind: "desktop";
   laptopScreens: [THREE.CanvasTexture, THREE.CanvasTexture, THREE.CanvasTexture];
-  phoneScreen: THREE.CanvasTexture;
   keyboardTexture: THREE.CanvasTexture;
   dispose: () => void;
 }
+
+export interface MobileTextureBundle {
+  kind: "mobile";
+  phoneScreens: [THREE.CanvasTexture, THREE.CanvasTexture, THREE.CanvasTexture];
+  dispose: () => void;
+}
+
+export type ScreenTextureBundle = DesktopTextureBundle | MobileTextureBundle;
 
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
@@ -64,250 +73,280 @@ function drawWrappedText(
   return cursorY;
 }
 
-function drawMacStudioBackdrop(ctx: CanvasRenderingContext2D, width: number, height: number) {
+function makeFastCanvasTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 2;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function drawStudioBackdrop(ctx: CanvasRenderingContext2D, width: number, height: number) {
   const bg = ctx.createLinearGradient(0, 0, width, height);
-  bg.addColorStop(0, "#05070c");
-  bg.addColorStop(0.5, "#0b111b");
+  bg.addColorStop(0, "#060910");
+  bg.addColorStop(0.55, "#0d1420");
   bg.addColorStop(1, "#060910");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle Apple keynote emerald + sapphire atmospheric radial studio blooms
   const bloom1 = ctx.createRadialGradient(
-    width * 0.2,
-    height * 0.16,
-    24,
-    width * 0.2,
-    height * 0.16,
-    width * 0.56,
+    width * 0.22,
+    height * 0.18,
+    16,
+    width * 0.22,
+    height * 0.18,
+    width * 0.52,
   );
-  bloom1.addColorStop(0, "rgba(83, 231, 195, 0.20)");
+  bloom1.addColorStop(0, "rgba(83, 231, 195, 0.2)");
   bloom1.addColorStop(1, "rgba(83, 231, 195, 0)");
   ctx.fillStyle = bloom1;
   ctx.fillRect(0, 0, width, height);
 
   const bloom2 = ctx.createRadialGradient(
-    width * 0.84,
+    width * 0.82,
     height * 0.82,
-    20,
-    width * 0.84,
+    16,
+    width * 0.82,
     height * 0.82,
-    width * 0.52,
+    width * 0.48,
   );
-  bloom2.addColorStop(0, "rgba(96, 152, 255, 0.18)");
+  bloom2.addColorStop(0, "rgba(96, 152, 255, 0.16)");
   bloom2.addColorStop(1, "rgba(96, 152, 255, 0)");
   ctx.fillStyle = bloom2;
   ctx.fillRect(0, 0, width, height);
-
-  // Fine technical blueprint grid
-  ctx.strokeStyle = "rgba(242, 246, 252, 0.04)";
-  ctx.lineWidth = 1;
-  for (let x = 60; x < width; x += 60) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, height);
-    ctx.stroke();
-  }
-  for (let y = 60; y < height; y += 60) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(width, y);
-    ctx.stroke();
-  }
 }
 
-/**
- * Authentic macOS menu bar that clears the physical MacBook Pro center camera notch.
- */
-function drawMacMenuBar(ctx: CanvasRenderingContext2D, width: number, appLabel: string) {
-  ctx.fillStyle = "rgba(7, 10, 16, 0.88)";
-  ctx.fillRect(0, 0, width, 40);
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.07)";
-  ctx.beginPath();
-  ctx.moveTo(0, 40);
-  ctx.lineTo(width, 40);
-  ctx.stroke();
-
-  ctx.fillStyle = "#f2f6fc";
-  ctx.font = '600 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-  ctx.fillText(appLabel, 28, 25);
-
-  ctx.fillStyle = "rgba(242, 246, 252, 0.65)";
-  ctx.font = '400 13px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-  const menuStart = 28 + ctx.measureText(appLabel).width + 26;
-  ctx.fillText("Portfolio   Architecture   Systems   Resume", menuStart, 25);
-
-  // Right status indicators (Wi-Fi, Battery, Time)
-  ctx.textAlign = "right";
-  ctx.fillStyle = "rgba(242, 246, 252, 0.85)";
-  ctx.font = '500 13px "IBM Plex Mono", monospace';
-  ctx.fillText("100%   5G   09:41", width - 28, 25);
-  ctx.textAlign = "left";
+function getProjectKpis(project: PublicProjectListItem | null): Array<{ k: string; v: string }> {
+  const slug = project?.slug ?? "";
+  if (slug === "wondercv-ai-platform") {
+    return [
+      { k: "服务规模", v: "10M+" },
+      { k: "PDF 导出", v: "+30%" },
+      { k: "付费转化", v: "+30%" },
+    ];
+  }
+  if (slug === "wondercv-mobile-app") {
+    return [
+      { k: "覆盖终端", v: "4 端" },
+      { k: "打包耗时", v: "<10m" },
+      { k: "维护成本", v: "-60%" },
+    ];
+  }
+  if (slug === "ordz-rush-game") {
+    return [
+      { k: "游戏引擎", v: "Phaser 3" },
+      { k: "内置关卡", v: "22 关" },
+      { k: "外设适配", v: "手柄" },
+    ];
+  }
+  if (slug === "b4fomo-desktop-nft") {
+    return [
+      { k: "本地存储", v: "SQLite3" },
+      { k: "扩展解析", v: "CRX3" },
+      { k: "实时行情", v: "Worker" },
+    ];
+  }
+  if (slug === "ordz-bitboy-web3") {
+    return [
+      { k: "硬件出货", v: "2,000+" },
+      { k: "运营域", v: "18 域" },
+      { k: "钱包适配", v: "6 大钱包" },
+    ];
+  }
+  return [
+    { k: "全栈架构", v: "Web/App" },
+    { k: "AI 工程", v: "SSE/ReAct" },
+    { k: "持续交付", v: "CI/CD" },
+  ];
 }
 
-function drawMacWindowChrome(
+function drawRushMiniArtwork(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   w: number,
-  url: string,
+  h: number,
 ) {
-  drawRoundedRect(ctx, x, y, w, 46, 16);
-  ctx.fillStyle = "rgba(18, 24, 34, 0.94)";
+  drawRoundedRect(ctx, x, y, w, h, 14);
+  const grad = ctx.createLinearGradient(x, y, x, y + h);
+  grad.addColorStop(0, "#101b2f");
+  grad.addColorStop(1, "#0a101c");
+  ctx.fillStyle = grad;
   ctx.fill();
 
-  // macOS traffic lights
-  const dots = ["#ff5f57", "#febc2e", "#28c840"];
-  dots.forEach((color, idx) => {
-    ctx.fillStyle = color;
+  // Retro HUD strip inside game canvas
+  ctx.fillStyle = "#53e7c3";
+  ctx.font = '600 11px "IBM Plex Mono", monospace';
+  ctx.fillText("SCORE 02400    COINS 0018    WORLD 1-A", x + 16, y + 26);
+
+  // Pixel platforms
+  ctx.fillStyle = "#2b4263";
+  ctx.fillRect(x + 16, y + h - 32, w - 32, 16);
+  ctx.fillRect(x + 80, y + h - 84, 96, 12);
+  ctx.fillRect(x + w - 165, y + h - 118, 112, 12);
+
+  // Golden collectible coins
+  ctx.fillStyle = "#fbbf24";
+  const coinCoords = [
+    [x + 104, y + h - 104],
+    [x + 132, y + h - 104],
+    [x + w - 135, y + h - 138],
+    [x + w - 105, y + h - 138],
+  ];
+  for (const [cx, cy] of coinCoords) {
     ctx.beginPath();
-    ctx.arc(x + 24 + idx * 20, y + 23, 5.5, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 6, 0, Math.PI * 2);
     ctx.fill();
-  });
+  }
 
-  // URL pill
-  drawRoundedRect(ctx, x + w / 2 - 185, y + 10, 370, 26, 13);
-  ctx.fillStyle = "rgba(255, 255, 255, 0.06)";
-  ctx.fill();
-  ctx.fillStyle = "rgba(242, 246, 252, 0.7)";
-  ctx.font = '500 12px "IBM Plex Mono", monospace';
-  ctx.textAlign = "center";
-  ctx.fillText(url, x + w / 2, y + 27);
-  ctx.textAlign = "left";
+  // Player pixel sprite
+  ctx.fillStyle = "#53e7c3";
+  ctx.fillRect(x + 48, y + h - 56, 20, 24);
+  ctx.fillStyle = "#081018";
+  ctx.fillRect(x + 60, y + h - 50, 4, 4);
+
+  // Moving fire hazard blocks
+  ctx.fillStyle = "#fb7185";
+  ctx.fillRect(x + 210, y + h - 48, 16, 16);
+  ctx.fillRect(x + w - 82, y + h - 80, 14, 14);
 }
 
-function drawMacDock(ctx: CanvasRenderingContext2D, width: number, height: number) {
-  const dockW = 360;
-  const dockH = 44;
-  const dx = (width - dockW) / 2;
-  const dy = height - dockH - 14;
-  drawRoundedRect(ctx, dx, dy, dockW, dockH, 16);
-  ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  const iconColors = ["#53e7c3", "#60a5fa", "#a78bfa", "#f59e0b", "#fb7185", "#34d399", "#38bdf8"];
-  iconColors.forEach((color, idx) => {
-    const ix = dx + 24 + idx * 46;
-    drawRoundedRect(ctx, ix, dy + 8, 28, 28, 8);
-    ctx.fillStyle = color;
-    ctx.fill();
-  });
-}
-
-function drawProjectOverviewScreen(
+function drawDesktopProjectScreen(
   canvas: HTMLCanvasElement,
   project: PublicProjectListItem | null,
   ownerName: string,
-  badgeText: string,
+  indexLabel: string,
   coverImage?: HTMLImageElement,
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const { width, height } = canvas;
 
-  drawMacStudioBackdrop(ctx, width, height);
-  drawMacMenuBar(ctx, width, `${ownerName} Studio`);
+  drawStudioBackdrop(ctx, width, height);
 
-  // Main floating macOS App Window
-  const winX = 42;
-  const winY = 62;
-  const winW = width - 84;
-  const winH = height - 134;
-  drawRoundedRect(ctx, winX, winY, winW, winH, 22);
-  ctx.fillStyle = "rgba(15, 20, 29, 0.92)";
+  // Minimal desktop menu bar
+  ctx.fillStyle = "rgba(8, 12, 19, 0.88)";
+  ctx.fillRect(0, 0, width, 30);
+  ctx.fillStyle = "#e8f0fa";
+  ctx.font = '600 11px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+  ctx.fillText(ownerName, 22, 19);
+  ctx.textAlign = "right";
+  ctx.fillStyle = "rgba(232, 240, 250, 0.72)";
+  ctx.font = '500 10px "IBM Plex Mono", monospace';
+  ctx.fillText(`CASE ${indexLabel}`, width - 22, 19);
+  ctx.textAlign = "left";
+
+  // Floating application window
+  const winX = 32;
+  const winY = 46;
+  const winW = width - 64;
+  const winH = height - 76;
+  drawRoundedRect(ctx, winX, winY, winW, winH, 16);
+  ctx.fillStyle = "rgba(15, 21, 31, 0.94)";
   ctx.fill();
   ctx.strokeStyle = "rgba(255, 255, 255, 0.11)";
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 1.25;
   ctx.stroke();
 
-  drawMacWindowChrome(
-    ctx,
-    winX,
-    winY,
-    winW,
-    `portfolio.dev/projects/${project?.slug ?? "featured"}`,
-  );
+  // Window header chrome
+  drawRoundedRect(ctx, winX, winY, winW, 34, 16);
+  ctx.fillStyle = "rgba(20, 27, 39, 0.96)";
+  ctx.fill();
+  const dots = ["#ff5f57", "#febc2e", "#28c840"];
+  dots.forEach((color, idx) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(winX + 18 + idx * 14, winY + 17, 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.fillStyle = "rgba(226, 236, 250, 0.65)";
+  ctx.font = '500 10px "IBM Plex Mono", monospace';
+  ctx.textAlign = "center";
+  ctx.fillText(`/projects/${project?.slug ?? "featured"}`, winX + winW / 2, winY + 20);
+  ctx.textAlign = "left";
 
-  const title = project?.title || `${ownerName} · 全栈工程作品集`;
-  const role = project?.role || "全栈开发工程师（Web / Node.js / AI 应用方向）";
+  const colX = winX + 32;
+  const title = project?.title || `${ownerName} · 全栈工程作品`;
+  const role = project?.role || "全栈与多端研发工程师";
   const summary =
-    project?.summary ||
-    "服务千万级用户的 AI 简历平台，涵盖流式智能体解析、可视化编辑与高保真 PDF 导出及多端统一架构。";
+    project?.summary || "涵盖 AI 智能体流式交互、跨端统一架构、桌面全栈应用与高并发前端工程实践。";
   const stack =
     project?.stack && project.stack.length > 0
       ? project.stack.slice(0, 6)
-      : ["Vue 3 / React", "TypeScript", "Node.js", "Python", "UniApp 3", "Docker"];
+      : ["Vue 3", "React", "TypeScript", "Node.js", "UniApp 3", "Docker"];
 
-  // Left editorial showcase column
-  const colX = winX + 44;
-  drawRoundedRect(ctx, colX, winY + 80, 210, 30, 15);
+  // Index pill
+  drawRoundedRect(ctx, colX, winY + 56, 138, 24, 12);
   ctx.fillStyle = "rgba(83, 231, 195, 0.15)";
   ctx.fill();
   ctx.fillStyle = "#53e7c3";
-  ctx.font = '600 12px "IBM Plex Mono", monospace';
-  ctx.fillText(badgeText, colX + 16, winY + 100);
+  ctx.font = '600 10px "IBM Plex Mono", monospace';
+  ctx.fillText(`PROJECT · ${indexLabel}`, colX + 14, winY + 72);
 
+  // Title
   ctx.fillStyle = "#f4f8ff";
-  ctx.font = '600 42px "Instrument Sans Variable", -apple-system, "PingFang SC", sans-serif';
-  const afterTitleY = drawWrappedText(ctx, title, colX, winY + 164, 590, 54, 2);
+  ctx.font = '600 28px "Instrument Sans Variable", -apple-system, "PingFang SC", sans-serif';
+  const afterTitleY = drawWrappedText(ctx, title, colX, winY + 118, 430, 38, 2);
 
+  // Role
   ctx.fillStyle = "#53e7c3";
-  ctx.font = '500 16px "IBM Plex Mono", -apple-system, "PingFang SC", sans-serif';
-  ctx.fillText(role.slice(0, 38), colX, afterTitleY + 14);
+  ctx.font = '500 13px "IBM Plex Mono", -apple-system, "PingFang SC", sans-serif';
+  ctx.fillText(role.slice(0, 32), colX, afterTitleY + 10);
 
+  // Summary
   ctx.fillStyle = "#b4c2d1";
-  ctx.font = '400 19px -apple-system, "PingFang SC", sans-serif';
-  drawWrappedText(ctx, summary, colX, afterTitleY + 56, 580, 32, 4);
+  ctx.font = '400 14px -apple-system, "PingFang SC", sans-serif';
+  drawWrappedText(ctx, summary, colX, afterTitleY + 42, 420, 24, 4);
 
-  // Stack pills
+  // Tech stack chips
   let chipX = colX;
-  let chipY = winY + winH - 118;
-  ctx.font = '500 14px "IBM Plex Mono", monospace';
+  let chipY = winY + winH - 90;
+  ctx.font = '500 11px "IBM Plex Mono", monospace';
   for (const tech of stack) {
-    const label = tech.slice(0, 18);
-    const chipW = ctx.measureText(label).width + 28;
-    if (chipX + chipW > colX + 590) {
+    const label = tech.length > 18 ? `${tech.slice(0, 17)}…` : tech;
+    const chipW = ctx.measureText(label).width + 20;
+    if (chipX + chipW > colX + 430) {
       chipX = colX;
-      chipY += 42;
+      chipY += 32;
     }
-    drawRoundedRect(ctx, chipX, chipY, chipW, 32, 16);
+    drawRoundedRect(ctx, chipX, chipY, chipW, 24, 12);
     ctx.fillStyle = "rgba(255, 255, 255, 0.06)";
     ctx.fill();
-    ctx.strokeStyle = "rgba(242, 246, 252, 0.15)";
+    ctx.strokeStyle = "rgba(242, 246, 252, 0.14)";
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.fillStyle = "#e6eef7";
-    ctx.fillText(label, chipX + 14, chipY + 21);
-    chipX += chipW + 10;
+    ctx.fillText(label, chipX + 10, chipY + 16);
+    chipX += chipW + 8;
   }
 
-  // Right preview telemetry / cover panel
-  const cardX = winX + winW - 600;
-  const cardY = winY + 76;
-  const cardW = 556;
-  const cardH = winH - 116;
-  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 24);
-  ctx.fillStyle = "#121925";
+  // Right visual panel
+  const cardX = winX + winW - 432;
+  const cardY = winY + 54;
+  const cardW = 400;
+  const cardH = winH - 82;
+  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 18);
+  ctx.fillStyle = "#111824";
   ctx.fill();
-  ctx.strokeStyle = "rgba(242, 246, 252, 0.13)";
-  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = "rgba(242, 246, 252, 0.12)";
+  ctx.lineWidth = 1;
   ctx.stroke();
 
   if (coverImage && coverImage.naturalWidth > 0) {
     ctx.save();
-    drawRoundedRect(ctx, cardX + 14, cardY + 14, cardW - 28, cardH - 86, 16);
+    drawRoundedRect(ctx, cardX + 10, cardY + 10, cardW - 20, cardH - 60, 12);
     ctx.clip();
     const imgRatio = coverImage.naturalWidth / coverImage.naturalHeight;
-    const targetW = cardW - 28;
-    const targetH = cardH - 86;
+    const targetW = cardW - 20;
+    const targetH = cardH - 60;
     const targetRatio = targetW / targetH;
     let drawW = targetW;
     let drawH = targetH;
-    let offsetX = cardX + 14;
-    let offsetY = cardY + 14;
+    let offsetX = cardX + 10;
+    let offsetY = cardY + 10;
     if (imgRatio > targetRatio) {
       drawW = targetH * imgRatio;
       offsetX -= (drawW - targetW) / 2;
@@ -318,370 +357,180 @@ function drawProjectOverviewScreen(
     ctx.drawImage(coverImage, offsetX, offsetY, drawW, drawH);
     ctx.restore();
   } else {
-    // Glowing Keynote Performance & AI Stream Visualization
-    drawRoundedRect(ctx, cardX + 20, cardY + 20, cardW - 40, 260, 18);
-    const panelGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + 280);
-    panelGrad.addColorStop(0, "rgba(83, 231, 195, 0.24)");
-    panelGrad.addColorStop(0.55, "rgba(96, 152, 255, 0.15)");
-    panelGrad.addColorStop(1, "rgba(18, 25, 37, 0.9)");
-    ctx.fillStyle = panelGrad;
-    ctx.fill();
+    if (project?.slug === "ordz-rush-game") {
+      drawRushMiniArtwork(ctx, cardX + 16, cardY + 16, cardW - 32, 188);
+    } else {
+      drawRoundedRect(ctx, cardX + 16, cardY + 16, cardW - 32, 188, 14);
+      const panelGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + 204);
+      panelGrad.addColorStop(0, "rgba(83, 231, 195, 0.22)");
+      panelGrad.addColorStop(0.55, "rgba(96, 152, 255, 0.14)");
+      panelGrad.addColorStop(1, "rgba(18, 25, 37, 0.92)");
+      ctx.fillStyle = panelGrad;
+      ctx.fill();
 
-    // Streaming wave curve
-    ctx.strokeStyle = "#53e7c3";
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    const pts = [0.74, 0.56, 0.62, 0.4, 0.45, 0.26, 0.31, 0.16, 0.2, 0.12];
-    pts.forEach((p, idx) => {
-      const px = cardX + 48 + idx * 51;
-      const py = cardY + 56 + p * 185;
-      if (idx === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    });
-    ctx.stroke();
+      // Clean architectural wave
+      ctx.strokeStyle = "#53e7c3";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      const pts = [0.74, 0.56, 0.62, 0.4, 0.45, 0.26, 0.31, 0.16, 0.2, 0.12];
+      pts.forEach((p, idx) => {
+        const px = cardX + 34 + idx * 36;
+        const py = cardY + 46 + p * 126;
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
 
-    ctx.fillStyle = "rgba(242, 246, 252, 0.88)";
-    ctx.font = '600 13px "IBM Plex Mono", monospace';
-    ctx.fillText("LIVE PRODUCTION PIPELINE · STREAMING TELEMETRY", cardX + 42, cardY + 54);
+      ctx.fillStyle = "rgba(242, 246, 252, 0.85)";
+      ctx.font = '600 10px "IBM Plex Mono", monospace';
+      ctx.fillText("PRODUCTION ARCHITECTURE · LIVE METRICS", cardX + 30, cardY + 42);
+    }
 
-    // Three KPI spec cards
-    const isWonder = project?.slug === "wondercv-ai-platform";
-    const isB4fomo = project?.slug === "b4fomo-desktop-nft";
-    const metrics = isWonder
-      ? [
-          { k: "转化 / 付费", v: "+30%" },
-          { k: "PDF 导出", v: "+30%" },
-          { k: "维护成本", v: "-60%" },
-        ]
-      : isB4fomo
-        ? [
-            { k: "本地存储", v: "SQLite3" },
-            { k: "扩展壳", v: "CRX3" },
-            { k: "行情聚合", v: "Worker" },
-          ]
-        : [
-            { k: "USER SCALE", v: "10M+" },
-            { k: "CI/CD BUILD", v: "<10m" },
-            { k: "PLATFORMS", v: "4+" },
-          ];
-
+    const metrics = getProjectKpis(project);
     metrics.forEach((m, idx) => {
-      const mx = cardX + 20 + idx * 176;
-      drawRoundedRect(ctx, mx, cardY + 306, 164, 152, 18);
+      const mx = cardX + 16 + idx * 125;
+      drawRoundedRect(ctx, mx, cardY + 224, 117, 114, 14);
       ctx.fillStyle = "rgba(255, 255, 255, 0.045)";
       ctx.fill();
       ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
       ctx.stroke();
       ctx.fillStyle = "#94a3b8";
-      ctx.font = '500 13px "IBM Plex Mono", -apple-system, "PingFang SC", sans-serif';
-      ctx.fillText(m.k, mx + 20, cardY + 346);
+      ctx.font = '500 11px "IBM Plex Mono", -apple-system, "PingFang SC", sans-serif';
+      ctx.fillText(m.k, mx + 14, cardY + 256);
       ctx.fillStyle = "#f4f8ff";
-      ctx.font = '600 32px "Instrument Sans Variable", sans-serif';
-      ctx.fillText(m.v, mx + 20, cardY + 412);
+      ctx.font = '600 22px "Instrument Sans Variable", -apple-system, "PingFang SC", sans-serif';
+      ctx.fillText(m.v, mx + 14, cardY + 304);
     });
   }
 
   ctx.fillStyle = "#94a3b8";
-  ctx.font = '500 13px "IBM Plex Mono", monospace';
-  ctx.fillText(project?.period || "2020.08 — 2026.06", cardX + 24, cardY + cardH - 28);
+  ctx.font = '500 11px "IBM Plex Mono", monospace';
+  ctx.fillText(project?.period || "2020.08 — 2026.06", cardX + 18, cardY + cardH - 18);
   ctx.fillStyle = "#53e7c3";
   ctx.textAlign = "right";
-  ctx.fillText("FULL-STACK CASE STUDY →", cardX + cardW - 24, cardY + cardH - 28);
+  ctx.fillText("查看详情 →", cardX + cardW - 18, cardY + cardH - 18);
   ctx.textAlign = "left";
-
-  drawMacDock(ctx, width, height);
 }
 
-function drawArchitectureScreen(
+function drawMobileProjectScreen(
   canvas: HTMLCanvasElement,
   project: PublicProjectListItem | null,
   ownerName: string,
-) {
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  const { width, height } = canvas;
-
-  drawMacStudioBackdrop(ctx, width, height);
-  drawMacMenuBar(ctx, width, `${ownerName} · Architecture`);
-
-  const winX = 42;
-  const winY = 62;
-  const winW = width - 84;
-  const winH = height - 134;
-  drawRoundedRect(ctx, winX, winY, winW, winH, 22);
-  ctx.fillStyle = "rgba(13, 18, 27, 0.94)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(83, 231, 195, 0.25)";
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  drawMacWindowChrome(ctx, winX, winY, winW, "architecture.local/fullscreen-blueprint");
-
-  const colX = winX + 48;
-  ctx.fillStyle = "#53e7c3";
-  ctx.font = '600 14px "IBM Plex Mono", monospace';
-  ctx.fillText("02 · FULLSCREEN SYSTEM ARCHITECTURE & AI PIPELINE", colX, winY + 98);
-
-  ctx.fillStyle = "#f4f8ff";
-  ctx.font = '600 40px "Instrument Sans Variable", -apple-system, "PingFang SC", sans-serif';
-  ctx.fillText(
-    project?.slug === "wondercv-ai-platform"
-      ? "WonderAI 流式状态机 × 单一事实源导出 × 多端统一架构"
-      : project
-        ? `${project.title.slice(0, 28)} · 全链路架构视图`
-        : "全栈跨端系统架构与 AI Agent 编排管线",
-    colX,
-    winY + 152,
-  );
-
-  const isWonder = !project || project.slug === "wondercv-ai-platform";
-  const nodes = isWonder
-    ? [
-        {
-          tag: "AI AGENT ENGINE",
-          title: "流式解析 + ReAct",
-          lines: [
-            "ReadableStream 断行缓冲",
-            "跨分片 Marker 状态机",
-            "串行 CVReader / CVEditor",
-            "10+ 生成式 UI & OSS STS",
-          ],
-        },
-        {
-          tag: "SINGLE SOURCE OF TRUTH",
-          title: "Rollup + Nuxt PDF",
-          lines: [
-            "cv-frontend-ui 共享渲染",
-            "Puppeteer 10 → 21 升级",
-            "combine-cv 提速 30%",
-            "Web Crypto AES-CBC 防爬",
-          ],
-        },
-        {
-          tag: "MULTI-PLATFORM CI/CD",
-          title: "UniApp 3 + 鸿蒙 NEXT",
-          lines: [
-            "RN → Vue 3 + TS 收敛",
-            "鸿蒙 UTS 微信 / 华为登录",
-            "Apple IAP 25 SKU 闭环",
-            "构建 30m+ → 10m 内 (-60%)",
-          ],
-        },
-      ]
-    : [
-        {
-          tag: "CLIENT / EXPERIENCE",
-          title: "Multi-Platform UI",
-          lines: [
-            "Vue 3 / React / TypeScript",
-            "Next.js & Nuxt.js SSR",
-            "Web Worker Off-Thread",
-            "Zero-Overflow Responsive",
-          ],
-        },
-        {
-          tag: "CORE SERVICES",
-          title: "Node.js + Python",
-          lines: [
-            "Express / Egg.js / Flask",
-            "SSE & Socket.IO Realtime",
-            "ECDSA / Taproot Verify",
-            "Electron IPC + Sidecar",
-          ],
-        },
-        {
-          tag: "DATA & DELIVERY",
-          title: "SQLite3 + Docker",
-          lines: [
-            "PRAGMA 增量无损迁移",
-            "PostgreSQL / OSS / Redis",
-            "Nginx + GitHub Actions",
-            "Automated Release Pipeline",
-          ],
-        },
-      ];
-
-  nodes.forEach((node, idx) => {
-    const nx = colX + idx * 428;
-    const ny = winY + 206;
-    drawRoundedRect(ctx, nx, ny, 392, 340, 24);
-    ctx.fillStyle = idx === 1 ? "rgba(21, 31, 44, 0.96)" : "rgba(18, 25, 36, 0.92)";
-    ctx.fill();
-    ctx.strokeStyle = idx === 1 ? "rgba(83, 231, 195, 0.65)" : "rgba(242, 246, 252, 0.14)";
-    ctx.lineWidth = idx === 1 ? 2 : 1.25;
-    ctx.stroke();
-
-    ctx.fillStyle = "#53e7c3";
-    ctx.font = '600 12px "IBM Plex Mono", monospace';
-    ctx.fillText(node.tag, nx + 28, ny + 44);
-
-    ctx.fillStyle = "#f4f8ff";
-    ctx.font = '600 26px "Instrument Sans Variable", -apple-system, "PingFang SC", sans-serif';
-    ctx.fillText(node.title, nx + 28, ny + 90);
-
-    ctx.font = '400 16px "IBM Plex Mono", -apple-system, "PingFang SC", sans-serif';
-    node.lines.forEach((line, li) => {
-      ctx.fillStyle = "#53e7c3";
-      ctx.fillText("▸", nx + 28, ny + 150 + li * 44);
-      ctx.fillStyle = "#dbe4f0";
-      ctx.fillText(line, nx + 50, ny + 150 + li * 44);
-    });
-
-    if (idx < 2) {
-      ctx.strokeStyle = "#53e7c3";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(nx + 392, ny + 170);
-      ctx.lineTo(nx + 428, ny + 170);
-      ctx.stroke();
-    }
-  });
-
-  // Bottom status telemetry pill
-  drawRoundedRect(ctx, colX, winY + winH - 104, winW - 96, 64, 18);
-  ctx.fillStyle = "rgba(83, 231, 195, 0.09)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(83, 231, 195, 0.28)";
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  ctx.fillStyle = "#53e7c3";
-  ctx.font = '600 14px "IBM Plex Mono", monospace';
-  ctx.fillText(
-    "MACBOOK PRO 16 · LIQUID RETINA XDR FULLSCREEN PREVIEW",
-    colX + 26,
-    winY + winH - 67,
-  );
-  ctx.fillStyle = "#cbd5e1";
-  ctx.textAlign = "right";
-  ctx.fillText("END-TO-END PRODUCTION VERIFIED", winX + winW - 74, winY + winH - 67);
-  ctx.textAlign = "left";
-
-  drawMacDock(ctx, width, height);
-}
-
-function drawPhoneScreen(
-  canvas: HTMLCanvasElement,
-  project: PublicProjectListItem | null,
-  ownerName: string,
+  indexLabel: string,
   coverImage?: HTMLImageElement,
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const { width, height } = canvas;
 
-  drawMacStudioBackdrop(ctx, width, height);
+  drawStudioBackdrop(ctx, width, height);
 
-  // Authentic iOS status bar flanking the physical reduced Dynamic Island
+  // Clean status bar
   ctx.fillStyle = "#f4f8ff";
-  ctx.font = "600 26px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText("9:41", 52, 68);
-
-  ctx.fillStyle = "#f4f8ff";
-  ctx.font = '600 20px "IBM Plex Mono", monospace';
+  ctx.font = "600 18px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText("9:41", 36, 48);
   ctx.textAlign = "right";
-  ctx.fillText("5G  100%", width - 52, 66);
+  ctx.font = '600 14px "IBM Plex Mono", monospace';
+  ctx.fillText("5G  100%", width - 36, 46);
   ctx.textAlign = "left";
 
-  // Top iPhone 18 Pro Max Pill Tag
-  drawRoundedRect(ctx, 44, 136, 290, 42, 21);
+  // Project badge
+  drawRoundedRect(ctx, 32, 96, 176, 32, 16);
   ctx.fillStyle = "rgba(83, 231, 195, 0.16)";
   ctx.fill();
   ctx.fillStyle = "#53e7c3";
-  ctx.font = '600 16px "IBM Plex Mono", monospace';
-  ctx.fillText("UNIAPP 3 · HARMONYOS NEXT", 66, 163);
+  ctx.font = '600 12px "IBM Plex Mono", monospace';
+  ctx.fillText(`PROJECT · ${indexLabel}`, 50, 117);
 
-  // Mobile Hero Headline
+  // Title
   ctx.fillStyle = "#f4f8ff";
-  ctx.font = '600 46px "Instrument Sans Variable", -apple-system, "PingFang SC", sans-serif';
+  ctx.font = '600 32px "Instrument Sans Variable", -apple-system, "PingFang SC", sans-serif';
   const nextY = drawWrappedText(
     ctx,
-    project?.title || `${ownerName} · 多端移动生态`,
-    44,
-    244,
-    width - 88,
-    58,
+    project?.title || `${ownerName} · 移动端作品`,
+    32,
+    176,
+    width - 64,
+    42,
     2,
   );
 
+  // Summary
   ctx.fillStyle = "#a7b6c8";
-  ctx.font = '400 24px -apple-system, "PingFang SC", sans-serif';
+  ctx.font = '400 18px -apple-system, "PingFang SC", sans-serif';
   drawWrappedText(
     ctx,
     project?.summary ||
-      "主导 RN → UniApp 3 多端统一迁移与鸿蒙 NEXT 原生商业化落地，一套代码覆盖 iOS、Android、鸿蒙与小程序。",
-    44,
-    nextY + 20,
-    width - 88,
-    38,
+      "涵盖 Android / iOS / 鸿蒙 NEXT 多端应用架构、流式 AI 交互与跨端小游戏工程实践。",
+    32,
+    nextY + 14,
+    width - 64,
+    28,
     3,
   );
 
-  // Central Visual Preview Frame
-  const boxY = 532;
-  const boxH = 540;
-  drawRoundedRect(ctx, 44, boxY, width - 88, boxH, 38);
-  ctx.fillStyle = "#131b27";
+  // Central preview panel
+  const boxY = 398;
+  const boxH = 420;
+  drawRoundedRect(ctx, 32, boxY, width - 64, boxH, 28);
+  ctx.fillStyle = "#121a26";
   ctx.fill();
   ctx.strokeStyle = "rgba(242, 246, 252, 0.14)";
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1.5;
   ctx.stroke();
 
   if (coverImage && coverImage.naturalWidth > 0) {
     ctx.save();
-    drawRoundedRect(ctx, 58, boxY + 14, width - 116, boxH - 28, 28);
+    drawRoundedRect(ctx, 42, boxY + 10, width - 84, boxH - 20, 22);
     ctx.clip();
-    ctx.drawImage(coverImage, 58, boxY + 14, width - 116, boxH - 28);
+    ctx.drawImage(coverImage, 42, boxY + 10, width - 84, boxH - 20);
     ctx.restore();
   } else {
-    const grad = ctx.createLinearGradient(44, boxY, width - 44, boxY + boxH);
-    grad.addColorStop(0, "rgba(83, 231, 195, 0.24)");
-    grad.addColorStop(0.55, "rgba(96, 152, 255, 0.18)");
-    grad.addColorStop(1, "rgba(182, 74, 108, 0.22)");
-    drawRoundedRect(ctx, 64, boxY + 24, width - 128, 270, 26);
-    ctx.fillStyle = grad;
-    ctx.fill();
+    if (project?.slug === "ordz-rush-game") {
+      drawRushMiniArtwork(ctx, 48, boxY + 18, width - 96, 210);
+    } else {
+      const grad = ctx.createLinearGradient(32, boxY, width - 32, boxY + boxH);
+      grad.addColorStop(0, "rgba(83, 231, 195, 0.24)");
+      grad.addColorStop(0.55, "rgba(96, 152, 255, 0.18)");
+      grad.addColorStop(1, "rgba(18, 25, 37, 0.92)");
+      drawRoundedRect(ctx, 48, boxY + 18, width - 96, 200, 20);
+      ctx.fillStyle = grad;
+      ctx.fill();
 
-    // Rich mobile system showcase telemetry inside the top gradient card
-    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-    ctx.font = '600 17px "IBM Plex Mono", monospace';
-    ctx.fillText("CROSS-PLATFORM TELEMETRY · 60FPS", 92, boxY + 68);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.font = '600 12px "IBM Plex Mono", monospace';
+      ctx.fillText(project?.role?.slice(0, 28) || "MOBILE & CROSS-PLATFORM", 68, boxY + 52);
 
-    ctx.fillStyle = "#ffffff";
-    ctx.font = '600 32px "Instrument Sans Variable", -apple-system, "PingFang SC", sans-serif';
-    ctx.fillText("一次编写 · 四端原生体验", 92, boxY + 120);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = '600 22px "Instrument Sans Variable", -apple-system, "PingFang SC", sans-serif';
+      ctx.fillText("Android · iOS · 鸿蒙 · 小程序", 68, boxY + 92);
 
-    // Crisp live performance curve
-    ctx.strokeStyle = "#53e7c3";
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    const wave = [0.78, 0.62, 0.68, 0.46, 0.5, 0.3, 0.34, 0.18, 0.22];
-    wave.forEach((p, idx) => {
-      const wx = 92 + idx * 62;
-      const wy = boxY + 148 + p * 116;
-      if (idx === 0) ctx.moveTo(wx, wy);
-      else ctx.lineTo(wx, wy);
-    });
-    ctx.stroke();
+      ctx.strokeStyle = "#53e7c3";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      const wave = [0.78, 0.62, 0.68, 0.46, 0.5, 0.3, 0.34, 0.18, 0.22];
+      wave.forEach((p, idx) => {
+        const wx = 68 + idx * 46;
+        const wy = boxY + 114 + p * 84;
+        if (idx === 0) ctx.moveTo(wx, wy);
+        else ctx.lineTo(wx, wy);
+      });
+      ctx.stroke();
+    }
 
-    // Mini multi-platform capability rows inside the preview
-    const items = [
-      { label: "iOS / Android / 鸿蒙 NEXT", val: "Unified" },
-      { label: "CI/CD 构建耗时", val: "< 10 min" },
-      { label: "Apple IAP & UTS 插件", val: "25 SKUs" },
-    ];
-    items.forEach((item, idx) => {
-      const ry = boxY + 324 + idx * 66;
-      drawRoundedRect(ctx, 64, ry, width - 128, 52, 16);
+    const metrics = getProjectKpis(project);
+    metrics.forEach((item, idx) => {
+      const ry = boxY + 244 + idx * 52;
+      drawRoundedRect(ctx, 48, ry, width - 96, 42, 12);
       ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
       ctx.fill();
       ctx.fillStyle = "#dbe4f0";
-      ctx.font = '500 20px -apple-system, "PingFang SC", sans-serif';
-      ctx.fillText(item.label, 88, ry + 33);
+      ctx.font = '500 15px -apple-system, "PingFang SC", sans-serif';
+      ctx.fillText(item.k, 66, ry + 27);
       ctx.fillStyle = "#53e7c3";
-      ctx.font = '600 18px "IBM Plex Mono", monospace';
+      ctx.font = '600 15px "IBM Plex Mono", -apple-system, "PingFang SC", sans-serif';
       ctx.textAlign = "right";
-      ctx.fillText(item.val, width - 88, ry + 33);
+      ctx.fillText(item.v, width - 66, ry + 27);
       ctx.textAlign = "left";
     });
   }
@@ -690,217 +539,121 @@ function drawPhoneScreen(
   const stack =
     project?.stack && project.stack.length > 0
       ? project.stack.slice(0, 3)
-      : ["UniApp 3", "鸿蒙 UTS", "Vue 3 + TS"];
-  let sx = 44;
-  ctx.font = '500 18px "IBM Plex Mono", -apple-system, "PingFang SC", sans-serif';
+      : ["UniApp 3", "Android / iOS", "Vue 3"];
+  let sx = 32;
+  ctx.font = '500 14px "IBM Plex Mono", -apple-system, "PingFang SC", sans-serif';
   for (const tech of stack) {
-    const label = tech.slice(0, 14);
-    const w = ctx.measureText(label).width + 36;
-    if (sx + w > width - 44) break;
-    drawRoundedRect(ctx, sx, 1126, w, 48, 24);
+    const label = tech.length > 15 ? `${tech.slice(0, 14)}…` : tech;
+    const w = ctx.measureText(label).width + 24;
+    if (sx + w > width - 32) break;
+    drawRoundedRect(ctx, sx, 856, w, 36, 18);
     ctx.fillStyle = "rgba(255, 255, 255, 0.07)";
     ctx.fill();
     ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.fillStyle = "#eef4fc";
-    ctx.fillText(label, sx + 18, 1157);
-    sx += w + 14;
+    ctx.fillText(label, sx + 13, 879);
+    sx += w + 10;
   }
 
-  // Primary Action Button
-  drawRoundedRect(ctx, 44, height - 196, width - 88, 84, 42);
+  // CTA button inside phone screen (project-focused, no phone model name)
+  drawRoundedRect(ctx, 32, height - 156, width - 64, 62, 31);
   ctx.fillStyle = "#53e7c3";
   ctx.fill();
   ctx.fillStyle = "#080c12";
-  ctx.font = '600 26px "Instrument Sans Variable", -apple-system, "PingFang SC", sans-serif';
+  ctx.font = '600 19px "Instrument Sans Variable", -apple-system, "PingFang SC", sans-serif';
   ctx.textAlign = "center";
-  ctx.fillText("iPhone 18 Pro Max · 完整案例 →", width / 2, height - 145);
+  ctx.fillText("查看完整案例详情 →", width / 2, height - 119);
   ctx.textAlign = "left";
 
-  // iOS Home Indicator Bar
-  drawRoundedRect(ctx, width / 2 - 110, height - 38, 220, 8, 4);
-  ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+  // Home indicator bar
+  drawRoundedRect(ctx, width / 2 - 80, height - 28, 160, 6, 3);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
   ctx.fill();
 }
 
 /**
- * High-resolution 16-inch MacBook Pro Space Black top deck texture:
- * precision speaker perforations, double-anodized jet-black keyboard well,
- * full-height function row with circular Touch ID sensor, backlit keycaps,
- * inverted-T arrows, and oversized Force Touch glass trackpad.
+ * Lightweight laptop keyboard deck texture (fast to generate on mount without thousands of arc() calls).
  */
-function createMacBookKeyboardTexture(): THREE.CanvasTexture {
+function createLaptopKeyboardTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
-  canvas.width = 1536;
-  canvas.height = 960;
+  canvas.width = 1024;
+  canvas.height = 640;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    // Space Black anodized aluminum top deck
-    const deckGrad = ctx.createLinearGradient(0, 0, 0, 960);
+    const deckGrad = ctx.createLinearGradient(0, 0, 0, 640);
     deckGrad.addColorStop(0, "#262a32");
     deckGrad.addColorStop(0.5, "#2b3039");
     deckGrad.addColorStop(1, "#242830");
     ctx.fillStyle = deckGrad;
-    ctx.fillRect(0, 0, 1536, 960);
+    ctx.fillRect(0, 0, 1024, 640);
 
-    // Left & Right 6-Speaker CNC Micro-Perforated Grilles
-    ctx.fillStyle = "rgba(4, 6, 9, 0.72)";
-    for (let y = 104; y < 528; y += 11) {
-      for (let x = 44; x < 146; x += 11) {
-        ctx.beginPath();
-        ctx.arc(x, y, 2.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(1536 - x, y, 2.2, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    // Subtle speaker grille bands (fast vector rectangles instead of 1,500 arc() calls)
+    ctx.fillStyle = "rgba(6, 8, 12, 0.58)";
+    for (let y = 72; y < 352; y += 8) {
+      ctx.fillRect(32, y, 66, 2.5);
+      ctx.fillRect(1024 - 98, y, 66, 2.5);
     }
 
-    // Double-anodized jet-black recessed keyboard well (signature modern MacBook Pro detail)
-    drawRoundedRect(ctx, 184, 92, 1168, 452, 18);
+    // Recessed keyboard well
+    drawRoundedRect(ctx, 122, 62, 780, 300, 12);
     ctx.fillStyle = "#080a0e";
     ctx.fill();
     ctx.strokeStyle = "rgba(255, 255, 255, 0.07)";
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Realistic 6-row ANSI MacBook Pro keycap weights
-    const rowConfigs: Array<{ y: number; h: number; widths: number[]; touchIdLast?: boolean }> = [
-      // Row 0: Full-height Function Row + circular Touch ID key
-      {
-        y: 112,
-        h: 54,
-        widths: [1.55, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-        touchIdLast: true,
-      },
-      // Row 1: Number Row
-      {
-        y: 178,
-        h: 60,
-        widths: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.55],
-      },
-      // Row 2: QWERTY
-      {
-        y: 250,
-        h: 60,
-        widths: [1.55, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-      },
-      // Row 3: ASDF
-      {
-        y: 322,
-        h: 60,
-        widths: [1.85, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.85],
-      },
-      // Row 4: ZXCV
-      {
-        y: 394,
-        h: 60,
-        widths: [2.35, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2.35],
-      },
-      // Row 5: Modifiers + Spacebar + Arrows
-      {
-        y: 466,
-        h: 62,
-        widths: [1.05, 1.05, 1.05, 1.35, 5.2, 1.35, 1.05, 1, 1, 1],
-      },
+    const rowConfigs: Array<{ y: number; h: number; widths: number[] }> = [
+      { y: 74, h: 36, widths: [1.55, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] },
+      { y: 118, h: 40, widths: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.55] },
+      { y: 166, h: 40, widths: [1.55, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] },
+      { y: 214, h: 40, widths: [1.85, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.85] },
+      { y: 262, h: 40, widths: [2.35, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2.35] },
+      { y: 310, h: 42, widths: [1.05, 1.05, 1.05, 1.35, 5.2, 1.35, 1.05, 1, 1, 1] },
     ];
 
-    const wellInnerX = 204;
-    const wellInnerW = 1128;
-    const keyGap = 10;
+    const wellInnerX = 136;
+    const wellInnerW = 752;
+    const keyGap = 7;
 
     rowConfigs.forEach((row) => {
       const totalUnits = row.widths.reduce((sum, u) => sum + u, 0);
       const unitW = (wellInnerW - keyGap * (row.widths.length - 1)) / totalUnits;
       let cursorX = wellInnerX;
 
-      row.widths.forEach((units, colIdx) => {
+      row.widths.forEach((units) => {
         const kw = units * unitW;
-        drawRoundedRect(ctx, cursorX, row.y, kw, row.h, 8);
-        ctx.fillStyle = "#14171e";
+        drawRoundedRect(ctx, cursorX, row.y, kw, row.h, 5);
+        ctx.fillStyle = "#141820";
         ctx.fill();
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.065)";
-        ctx.lineWidth = 1.25;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
+        ctx.lineWidth = 1;
         ctx.stroke();
-
-        // Subtle crisp white backlit legend dot/bar on keycaps
-        if (row.touchIdLast && colIdx === row.widths.length - 1) {
-          // Glossy circular Touch ID sapphire ring
-          ctx.beginPath();
-          ctx.arc(cursorX + kw / 2, row.y + row.h / 2, 18, 0, Math.PI * 2);
-          ctx.fillStyle = "#0b0d11";
-          ctx.fill();
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
-          ctx.lineWidth = 2;
-          ctx.stroke();
-        } else if (units < 4) {
-          ctx.fillStyle = "rgba(226, 236, 250, 0.16)";
-          const barW = Math.min(kw * 0.34, 24);
-          ctx.fillRect(cursorX + (kw - barW) / 2, row.y + row.h / 2 - 2, barW, 4);
-        }
-
         cursorX += kw + keyGap;
       });
     });
 
-    // Oversized MacBook Pro 16" Force Touch Glass Trackpad
-    drawRoundedRect(ctx, 488, 576, 560, 344, 22);
+    // Trackpad
+    drawRoundedRect(ctx, 326, 384, 372, 228, 15);
     ctx.fillStyle = "#2d323c";
     ctx.fill();
     ctx.strokeStyle = "rgba(255, 255, 255, 0.11)";
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.5;
     ctx.stroke();
   }
 
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  texture.needsUpdate = true;
-  return texture;
+  return makeFastCanvasTexture(canvas);
 }
 
 export function createScreenTextures(
+  mode: ShowcaseDeviceMode,
   projects: PublicProjectListItem[],
   ownerName: string,
   onUpdate?: () => void,
 ): ScreenTextureBundle {
-  const primary = projects[0] ?? null;
-  const secondary = projects[1] ?? primary;
-
-  const canvas0 = document.createElement("canvas");
-  canvas0.width = 1440;
-  canvas0.height = 900;
-  drawProjectOverviewScreen(canvas0, primary, ownerName, "FEATURED CASE 01");
-
-  const canvas1 = document.createElement("canvas");
-  canvas1.width = 1440;
-  canvas1.height = 900;
-  drawArchitectureScreen(canvas1, primary, ownerName);
-
-  const canvas2 = document.createElement("canvas");
-  canvas2.width = 1440;
-  canvas2.height = 900;
-  drawProjectOverviewScreen(canvas2, secondary, ownerName, "FEATURED CASE 02");
-
-  const phoneCanvas = document.createElement("canvas");
-  phoneCanvas.width = 720;
-  phoneCanvas.height = 1560;
-  drawPhoneScreen(phoneCanvas, secondary, ownerName);
-
-  const makeTex = (canvas: HTMLCanvasElement) => {
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
-    tex.needsUpdate = true;
-    return tex;
-  };
-
-  const tex0 = makeTex(canvas0);
-  const tex1 = makeTex(canvas1);
-  const tex2 = makeTex(canvas2);
-  const phoneTex = makeTex(phoneCanvas);
-  const keyboardTexture = createMacBookKeyboardTexture();
+  const [p0, p1, p2] = selectShowcaseProjects(projects, mode);
+  const selected = [p0, p1, p2] as const;
 
   let disposed = false;
   const pendingImages: HTMLImageElement[] = [];
@@ -918,29 +671,67 @@ export function createScreenTextures(
     img.src = url;
   }
 
-  loadCoverInto(primary?.cover?.url, (img) => {
-    drawProjectOverviewScreen(canvas0, primary, ownerName, "FEATURED CASE 01", img);
-    tex0.needsUpdate = true;
-    if (secondary === primary) {
-      drawProjectOverviewScreen(canvas2, secondary, ownerName, "FEATURED CASE 02", img);
-      tex2.needsUpdate = true;
-      drawPhoneScreen(phoneCanvas, secondary, ownerName, img);
-      phoneTex.needsUpdate = true;
-    }
-  });
+  if (mode === "mobile") {
+    const canvases = selected.map((proj, idx) => {
+      const c = document.createElement("canvas");
+      c.width = 540;
+      c.height = 1170;
+      drawMobileProjectScreen(c, proj, ownerName, `0${idx + 1}`);
+      return c;
+    }) as [HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement];
 
-  if (secondary && secondary !== primary) {
-    loadCoverInto(secondary.cover?.url, (img) => {
-      drawProjectOverviewScreen(canvas2, secondary, ownerName, "FEATURED CASE 02", img);
-      tex2.needsUpdate = true;
-      drawPhoneScreen(phoneCanvas, secondary, ownerName, img);
-      phoneTex.needsUpdate = true;
+    const textures = canvases.map(makeFastCanvasTexture) as [
+      THREE.CanvasTexture,
+      THREE.CanvasTexture,
+      THREE.CanvasTexture,
+    ];
+
+    selected.forEach((proj, idx) => {
+      loadCoverInto(proj?.cover?.url, (img) => {
+        drawMobileProjectScreen(canvases[idx], proj, ownerName, `0${idx + 1}`, img);
+        textures[idx].needsUpdate = true;
+      });
     });
+
+    return {
+      kind: "mobile",
+      phoneScreens: textures,
+      dispose() {
+        disposed = true;
+        for (const img of pendingImages) {
+          img.onload = null;
+          img.onerror = null;
+        }
+        textures.forEach((t) => t.dispose());
+      },
+    };
   }
 
+  const canvases = selected.map((proj, idx) => {
+    const c = document.createElement("canvas");
+    c.width = 1024;
+    c.height = 640;
+    drawDesktopProjectScreen(c, proj, ownerName, `0${idx + 1}`);
+    return c;
+  }) as [HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement];
+
+  const textures = canvases.map(makeFastCanvasTexture) as [
+    THREE.CanvasTexture,
+    THREE.CanvasTexture,
+    THREE.CanvasTexture,
+  ];
+  const keyboardTexture = createLaptopKeyboardTexture();
+
+  selected.forEach((proj, idx) => {
+    loadCoverInto(proj?.cover?.url, (img) => {
+      drawDesktopProjectScreen(canvases[idx], proj, ownerName, `0${idx + 1}`, img);
+      textures[idx].needsUpdate = true;
+    });
+  });
+
   return {
-    laptopScreens: [tex0, tex1, tex2],
-    phoneScreen: phoneTex,
+    kind: "desktop",
+    laptopScreens: textures,
     keyboardTexture,
     dispose() {
       disposed = true;
@@ -948,10 +739,7 @@ export function createScreenTextures(
         img.onload = null;
         img.onerror = null;
       }
-      tex0.dispose();
-      tex1.dispose();
-      tex2.dispose();
-      phoneTex.dispose();
+      textures.forEach((t) => t.dispose());
       keyboardTexture.dispose();
     },
   };

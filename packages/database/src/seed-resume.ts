@@ -178,7 +178,7 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
           "7 年全栈与多端研发经验，长期负责千万级用户产品核心链路，具备从需求拆解、接口与数据建模到容器化及 CI/CD 流水线交付的完整工程能力。",
           "深耕 Vue 2/3、React、TypeScript、Next.js / Nuxt.js SSR、Rollup / Vite 及 Node.js / Python 全栈体系；独立主导过 WonderAI 智能体流式解析与 ReAct 客户端工具闭环、RN 至 UniApp 3 + 鸿蒙 NEXT 多端迁移、Electron + SQLite3 桌面端全栈交易平台、比特币密码学验签微服务以及 Electron + Python Sidecar 双服务桌面助手。",
         ].join("\n\n"),
-        locationLabel: "云南昆明 · 离职，随时到岗",
+        locationLabel: "云南昆明 · 在职，2～3 周内到岗",
         publicEmail: "amazingzsys@gmail.com",
         links: [],
       },
@@ -192,9 +192,31 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
       title: "AI 与全栈平台",
       payload: {
         label: "AI 与全栈平台",
-        description: "AI Agent 流式编排、多端统一架构与高保真渲染导出平台",
+        description: "AI Agent 流式编排、SSR/PDF 渲染导出、B 端招聘工作台与数据可视化平台",
       },
       sortOrder: 1,
+    });
+    const catMobile = await upsertPublishedEntry(tx, {
+      kind: "category",
+      scope: "project",
+      slug: "mobile-cross-platform",
+      title: "移动端与跨端应用",
+      payload: {
+        label: "移动端与跨端应用",
+        description: "Android / iOS / 鸿蒙 NEXT / 小程序统一架构、原生流式插件与移动端自动化桥接",
+      },
+      sortOrder: 2,
+    });
+    const catGames = await upsertPublishedEntry(tx, {
+      kind: "category",
+      scope: "project",
+      slug: "games-interactive",
+      title: "互动游戏与创意实验",
+      payload: {
+        label: "互动游戏与创意实验",
+        description: "Phaser 3 像素闯关小游戏、手柄硬件适配与 WebView 链游积分交互",
+      },
+      sortOrder: 3,
     });
     const catDesktop = await upsertPublishedEntry(tx, {
       kind: "category",
@@ -205,7 +227,7 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
         label: "桌面端与双服务架构",
         description: "Electron 分层桌面架构、SQLite 迁移与 Python Sidecar 进程编排",
       },
-      sortOrder: 2,
+      sortOrder: 4,
     });
     const catWeb3 = await upsertPublishedEntry(tx, {
       kind: "category",
@@ -214,11 +236,11 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
       title: "Web3 与硬件生态",
       payload: {
         label: "Web3 与硬件生态",
-        description: "密码学验签微服务、多钱包鉴权、链游运营与掌机产线工具链",
+        description: "密码学验签微服务、多钱包鉴权、实时行情分析与掌机产线工具链",
       },
-      sortOrder: 3,
+      sortOrder: 5,
     });
-    upserted += 3;
+    upserted += 5;
 
     const postCatAi = await upsertPublishedEntry(tx, {
       kind: "category",
@@ -444,15 +466,17 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
       title: string;
       summary: string;
       sortOrder: number;
+      isFeatured: boolean;
       taxonomyEntryIds: string[];
       payload: Record<string, unknown>;
     }> = [
       {
         slug: "wondercv-ai-platform",
-        title: "超级简历 WonderCV — AI 智能体、多端统一架构与 SSR/PDF 导出平台",
+        title: "超级简历 WonderCV — AI 智能体、SSR 与 PDF 导出平台",
         summary:
-          "服务千万级用户的 AI 简历平台（含国内主站、海外版 HyperCV、HR 端及多端 App/小程序），覆盖 WonderAI 流式对话改写、可视化排版、单一事实源 PDF 导出及鸿蒙 NEXT 商业化落地。",
+          "服务千万级用户的 AI 简历平台（含国内主站、海外版 HyperCV、HR 端及多端生态），覆盖 WonderAI 流式对话改写、可视化排版、单一事实源 PDF 导出及高转化商业化链路。",
         sortOrder: 1,
+        isFeatured: true,
         taxonomyEntryIds: [catAiFullstack],
         payload: {
           role: "核心全栈与多端研发",
@@ -465,34 +489,128 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
             "Nuxt.js",
             "Rollup",
             "Node.js",
+            "Egg.js",
             "Puppeteer",
             "Python Django/Flask",
-            "UniApp 3",
-            "鸿蒙 UTS",
             "Docker / Nginx",
           ],
           context:
-            "超级简历 WonderCV 面向千万级求职用户与海外 HyperCV 市场，同时维护 PC 主站、海外 SSR 站点、HR 端、iOS/Android App、鸿蒙 NEXT 与微信小程序。",
+            "超级简历 WonderCV 面向千万级校招、社招与留学求职者及海外 HyperCV 市场，同时维护 PC 编辑器、SEO SSR 门户、海外版 Next.js 站点及服务端无头 PDF 导出集群。",
           responsibilities: [
             "WonderAI 流式引擎与 ReAct 工具闭环：基于原生 fetch + ReadableStream 设计断行缓冲 SSE 解析器及跨分片状态机（createMarkerStreamTransformer），实现客户端串行工具队列联动 CVReader/CVEditor 同步画布并回传二段 SSE 续写，配套 10+ 种生成式 UI 卡片及 OSS STS 附件解析。",
             "编辑与 PDF 导出“单一事实源”重构：创建 Rollup 共享组件库（cv-frontend-ui）与 Nuxt 2 PDF 渲染服务消除排版分叉；完成 cv-pdf-converter Puppeteer 10→21 升级、setRequestInterception 白名单 Referer 修复防盗链，并重构 /pdf/v1/combine-cv 合并导出及 CentOS OpenJDK 8 环境（导出提速 30%）。",
             "Python 后台与 AI 工具接口开发：参与管理后台（Flask + SQLAlchemy）及 AI 服务（Django + DRF）接口开发，实现反馈工单通知、智能客服 FAQ 排序刷新及 WonderAI 简历读写落库校验。",
             "HyperCV 安全导出与容器化：Next.js getServerSideProps 内联样式渲染、浏览器 Web Crypto API（AES-CBC）密文解密与离屏 iframe 防爬导出，独立编写 Node 18 Alpine + OSS 同步 Dockerfile。",
-            "RN → UniApp 3 迁移与鸿蒙商业化：主导 RN 至 UniApp 3 收敛及鸿蒙 NEXT 落地，独立编写鸿蒙 UTS 微信/华为登录插件、Apple IAP 25 SKU 内购与双向 WebView JSBridge。",
           ],
           architecture:
-            "以 Rollup 共享组件库作为编辑画布与 Nuxt 2 PDF 渲染服务单一事实源，下游由 Egg.js + Puppeteer 21 导出；WonderAI 在客户端通过跨分片状态机与串行 ReAct 工具队列完成二段续写；移动端收敛至 UniApp 3 并以 UTS 打通鸿蒙 NEXT 原生能力。",
+            "以 Rollup 共享组件库作为编辑画布与 Nuxt 2 PDF 渲染服务单一事实源，下游由 Egg.js + Puppeteer 21 导出；WonderAI 在客户端通过跨分片状态机与串行 ReAct 工具队列完成二段续写；海外版通过 Next.js SSR 样式内联与 AES-CBC 沙箱解密保障防爬安全。",
           challenges: [
             "SSE 流式传输中自定义标记与 JSON 工具指令常在分片边界撕裂，通过跨分片状态机与缓冲窗口保证零丢失。",
             "在线编辑与 PDF 导出模板分叉，通过 Rollup 共享组件库与 Nuxt 2 独立渲染服务统一渲染基线。",
-            "小程序与鸿蒙 NEXT 缺失标准流式 UTF-8 解码及三方登录 SDK，需手写增量解码与 UTS 原生插件。",
+            "海外版 SSR 简历页存在未授权抓取风险，通过服务端密文下发 + 浏览器原生 Web Crypto AES-CBC 解密 + 离屏 iframe 沙箱清洗实现安全导出。",
           ],
           outcomes: [
             "推动下载转化率与付费率提升 30%+，站内访问量提升 30%+。",
             "PDF 合并导出重构提速 30%。",
-            "RN → UniApp 3 多端收敛使 CI/CD 打包耗时由 30 分钟+缩短至 10 分钟内、多端维护成本降低 60%。",
           ],
-          links: [],
+          links: [
+            { label: "超级简历官网", url: "https://www.wondercv.com" },
+            { label: "移动端 H5", url: "https://m.wondercv.com" },
+            { label: "HR 招聘端", url: "https://hr.wondercv.com" },
+            { label: "海外版 HyperCV", url: "https://hypercv.co" },
+          ],
+          videos: [],
+        },
+      },
+      {
+        slug: "wondercv-mobile-app",
+        title: "超级简历移动端多端应用（Android / iOS / 鸿蒙 NEXT / 小程序）",
+        summary:
+          "覆盖 Android、iOS、鸿蒙 NEXT、多平台小程序与移动 H5 的统一移动研发体系，主导从 React Native 向 UniApp 3（Vue 3 + TS）架构迁移，并落地原生流式请求插件、Apple IAP 内购与鸿蒙 UTS 商业化能力。",
+        sortOrder: 2,
+        isFeatured: true,
+        taxonomyEntryIds: [catMobile],
+        payload: {
+          role: "移动端多端架构与核心研发",
+          period: "2020.08 — 2026.06",
+          stack: [
+            "UniApp 3",
+            "Vue 3.5",
+            "TypeScript",
+            "Pinia",
+            "React Native",
+            "Android Java / Gradle",
+            "iOS Objective-C / StoreKit",
+            "鸿蒙 NEXT / UTS",
+            "微信小程序",
+            "WebView JSBridge",
+          ],
+          context:
+            "将超级简历历史 React Native 0.62 双端 App 与 10 个独立平台小程序收敛至 UniApp 3 + Vue 3 + TypeScript 单一工程，统一覆盖 Android、iOS、鸿蒙 NEXT 与多平台小程序。",
+          responsibilities: [
+            "主导 RN 0.62 → UniApp 3（Vue 3.5 + TS 5.8 + Vite 5 + Pinia）多端迁移，延续 com.wondercv 包名演进至 v4.3.3 并新增鸿蒙 NEXT 应用（com.hmy.wondercv）。",
+            "集成 Android（HttpURLConnection）与 iOS（NSURLSessionDataDelegate / DCUniModule）原生流式插件 StreamRequestModule，配合小程序与鸿蒙手写 1–4 字节 UTF-8 解码器实现四端一致的 WonderAI 流式对话与 ReAct 工具调用。",
+            "独立封装 iOS Apple StoreKit IAP（25 SKU 及掉单恢复）、iOS AdServices/IDFA 与 Android OAID 归因、鸿蒙 ArkTS/UTS 微信/华为账号一键登录插件，并沉淀 Android Gradle / Xcode Archive / DevEco Studio 三端离线打包流程。",
+            "自研兼容 RN 与 UniApp 的双向 WebView JSBridge（landing-page-bridge.js），打通扫码登录、扫码进群、群聊分享与 H5 唤端跳链。",
+          ],
+          architecture:
+            "以 UniApp 3 + Vue 3.5 + TypeScript 为统一业务核心层，向下通过条件编译对接 Android/iOS 原生流式插件、StoreKit IAP、鸿蒙 NEXT ArkTS/UTS 插件及多平台小程序分包，并通过双向 JSBridge 与移动端 H5 互通。",
+          challenges: [
+            "App、小程序与鸿蒙 NEXT 在流式 HTTP、TextDecoder 及 globalThis 权限上差异明显，通过统一 StreamRequest 抽象与原生/手写解码层抹平差异。",
+            "iOS 25 SKU 内购掉单恢复与自定义基座证书配置链路复杂，通过完备兜底与标准化三端打包流程保障发布稳定。",
+          ],
+          outcomes: [
+            "正式包打包耗时由 30 分钟+缩短至 10 分钟内，构建发布效率提升至少 50%。",
+            "多端日常维护成本降低 60%，完整跑通 Android / iOS / 鸿蒙三端商业化与 AI 流式闭环。",
+          ],
+          links: [
+            { label: "移动端 H5 入口", url: "https://m.wondercv.com" },
+            { label: "超级简历官网", url: "https://www.wondercv.com" },
+          ],
+          videos: [],
+        },
+      },
+      {
+        slug: "ordz-rush-game",
+        title: "Ordz Rush — Phaser 3 横版动作闯关小游戏（Web3 / 掌机手柄）",
+        summary:
+          "面向比特币 Ordinals 链游社区与 BitBoy 硬件掌机独立主导开发的复古像素横版平台跳跃小游戏，支持 22 个字符矩阵关卡、HTML5 Gamepad 实体手柄操控、RN WebView 积分回传及单关 CLI 打包。",
+        sortOrder: 3,
+        isFeatured: true,
+        taxonomyEntryIds: [catGames],
+        payload: {
+          role: "核心主导开发（96%+ 代码贡献）",
+          period: "2023.11 — 2024.11",
+          stack: [
+            "Phaser 3.70",
+            "Arcade Physics",
+            "JavaScript (ES6+)",
+            "HTML5 Gamepad API",
+            "React Native WebView Bridge",
+            "Webpack 5",
+            "Node.js CLI",
+          ],
+          context:
+            "面向 Ordz Games 赛季玩法与自研 BitBoy One Android 硬件掌机的复古像素风横版闯关小游戏，兼顾桌面浏览器与掌机物理手柄操控及实时积分上报。",
+          responsibilities: [
+            "基于 Phaser 3.70（pixelArt + roundPixels）与 Arcade 物理引擎独立实现 PreloadScene → LevelTransitionScene → MainScene → VictoryScene 四阶段场景状态机。",
+            "设计 22 个 ASCII 字符矩阵驱动关卡，动态构建平台、金币、静/动态火焰障碍及时间衰减计分 HUD。",
+            "封装 Inputs / GameInputs 统一输入层适配键盘、外部控制 API 与 HTML5 Gamepad API 硬件手柄，解决加载热连失效并加入贴墙碰撞节流防抖。",
+            "通过 window.ReactNativeWebView.postMessage 回传局内积分，编写 Node.js 交互式 CLI（buildPrompt.js）结合 Webpack 5 vendor 拆包支持单关独立构建。",
+          ],
+          architecture:
+            "Phaser 3.70 Canvas/WebGL 运行时配合轻量 ASCII 字符矩阵地图动态组装物理实体；统一输入层抽象键盘、手柄与外部调用，通过 RN WebView postMessage 对接链上赛季排行榜。",
+          challenges: [
+            "掌机加载期手柄热连接导致 connected 事件遗漏，通过按键回调兜底绑定解决。",
+            "高速跳跃贴墙移动易受物理碰撞抖动影响，通过左右 blocked 状态时间窗节流提升实体按键手感。",
+          ],
+          outcomes: [
+            "独立主导交付 22 个完整关卡并成功接入 Ordz Games 赛季玩法与 BitBoy 掌机生态。",
+          ],
+          links: [
+            { label: "Ordz Games 社区", url: "https://www.ordz.games" },
+            { label: "BitBoy Games", url: "https://www.bitboy.games" },
+          ],
           videos: [],
         },
       },
@@ -501,7 +619,8 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
         title: "B4fomo 桌面端 NFT 自动化交易与资产管理平台",
         summary:
           "担任项目负责人交付的跨平台桌面全栈工具，支持多市场实时扫货、自动挂单、定时批量 Mint、巨鲸跟单与多钱包自动化调度。",
-        sortOrder: 2,
+        sortOrder: 4,
+        isFeatured: true,
         taxonomyEntryIds: [catDesktop],
         payload: {
           role: "桌面端项目负责人（全栈架构）",
@@ -515,7 +634,6 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
             "Firebase Firestore",
             "ethers.js",
             "@opensea/seaport-js",
-            "Web Worker",
             "node-schedule",
             "electron-updater",
           ],
@@ -525,7 +643,7 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
             "在 Electron 主进程构建 IPC 网关 → Actions 路由 → Controller → SQLite3 DAO 分层架构，设计 4 张外键级联表并实现 PRAGMA table_info 自省增量迁移。",
             "基于 BrowserView 构建多标签壳并手写 CRX3 Protobuf 解析器加载内嵌 MetaMask；设计外部签名 + 公钥恢复 + 5 分钟防重放登录及自定义协议唤醒。",
             "通过 patch-package 扩展 @opensea/seaport-js 支持无头 EIP-712 签名与批量出价；结合 Firestore 5 秒去重归并与并发锁实现自动扫货与重挂。",
-            "基于 node-schedule 实现定时批量 Mint 与跟单重放，并在配套 Web 行情端引入 Web Worker 离线程聚合。",
+            "基于 node-schedule 实现定时批量 Mint、BIP-39 批量钱包派生与跟单交易重放。",
           ],
           architecture:
             "渲染进程（React 17 + Redux + BrowserView）通过白名单 IPC 调用主进程分层后端与 SQLite3 数据库，Firestore 实时行情经 5 秒归并通道驱动 Seaport 自动化交易引擎。",
@@ -536,9 +654,9 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
           ],
           outcomes: [
             "作为项目负责人完整交付跨平台桌面交易客户端与自动更新链路。",
-            "实现高频挂单去重归并、自动授权重挂与 Web Worker 行情无卡顿渲染。",
+            "实现高频挂单去重归并与自动授权重挂全链路自动化。",
           ],
-          links: [],
+          links: [{ label: "B4fomo 官网", url: "https://www.b4fomo.io" }],
           videos: [],
         },
       },
@@ -546,8 +664,9 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
         slug: "ordz-bitboy-web3",
         title: "Ordz Games / BitBoy 生态平台与密码学验签服务",
         summary:
-          "比特币 Ordinals 游戏社区及自研 Android Web3 掌机（BitBoy One，售出 2,000 台）全链路平台，涵盖独立 Express 密码学验签微服务、18 域运营后台与掌机产线工具链。",
-        sortOrder: 3,
+          "比特币 Ordinals 游戏社区及自研 Android Web3 掌机（BitBoy One，售出 2,000 台）全链路平台，涵盖独立 Express 密码学验签微服务、18 域运营后台、RetroArch 定制移植与产线 NFC/Kotlin 工具链。",
+        sortOrder: 5,
+        isFeatured: true,
         taxonomyEntryIds: [catWeb3],
         payload: {
           role: "核心全栈与系统工具链工程师",
@@ -561,18 +680,18 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
             "Vue 3",
             "Pinia",
             "Element Plus",
-            "Phaser 3",
             "React Native",
             "Android Kotlin",
+            "RetroArch / JNI",
             "Docker",
           ],
           context:
             "比特币 Ordinals 游戏社区及自研 Android 硬件掌机 BitBoy One（售出 2,000 台）全链路研发，覆盖密码学验签、多域运营与产线硬件工具链。",
           responsibilities: [
             "从 0 编写容器化 Express 验签微服务，实现 /verify-signature（ECDSA 公钥恢复比对）及 /verify-address（Taproot P2TR 地址派生校验）与真实 IP 审计日志。",
-            "前端统一抽象六大比特币钱包及 EVM/Solana 绑定，构造加盐混淆 nonce_token 形成防重放登录闭环。",
-            "核心开发覆盖 18 个运营域的 Vue 3 + Pinia 后台与 JWT Claims 动态权限路由；负责 PvP 对战与 Phaser 3 WebView 积分桥接。",
-            "独立开发产线 NFC 烧录 App 及 Kotlin DeviceCommunicationModule（Linux sysfs / ContentProvider IPC），编写 Docker 自动编译签名上传流水线。",
+            "前端统一抽象六大比特币钱包及 EVM/Solana 绑定，构造加盐混淆 nonce_token 形成防重放登录闭环；负责 PvP 对战轮询判定与入场签名。",
+            "核心开发覆盖 18 个运营域的 Vue 3 + Pinia 后台与 JWT Claims 动态权限路由。",
+            "独立开发产线 NFC 烧录 App 及 Kotlin DeviceCommunicationModule（Linux sysfs / ContentProvider IPC），参与 RetroArch 手机版移植并编写 Docker 自动编译签名上传流水线。",
           ],
           architecture:
             "独立容器化 Express 验签服务屏蔽多钱包签名协议差异，Vue 3 + Pinia 支撑 18 域运营管理，Android Kotlin 原生桥接模块与产线 NFC 烧录工具保障硬件量产交付。",
@@ -585,7 +704,10 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
             "稳定支撑六大比特币钱包防重放鉴权与 18 域运营后台。",
             "产线工具链与自动出包流水线支撑 BitBoy One 掌机 2,000 台量产交付。",
           ],
-          links: [],
+          links: [
+            { label: "Ordz Games", url: "https://www.ordz.games" },
+            { label: "BitBoy Games", url: "https://www.bitboy.games" },
+          ],
           videos: [],
         },
       },
@@ -594,7 +716,8 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
         title: "微信桌面端 IM 实时消息与指令自动回复助手",
         summary:
           "公司立项调研并独立研发的 Windows 桌面侧边栏助手，采用 Electron 与 Python（Flask/SocketIO/Gevent）双服务 Sidecar 架构，实现实时监听、增量同步及指令自动回复。",
-        sortOrder: 4,
+        sortOrder: 6,
+        isFeatured: true,
         taxonomyEntryIds: [catDesktop],
         payload: {
           role: "独立全栈研发（Electron + Python）",
@@ -634,6 +757,161 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
           videos: [],
         },
       },
+      {
+        slug: "b4fomo-web-analytics",
+        title: "B4fomo Web NFT 实时行情平台与 Chrome MV3 快捷插件",
+        summary:
+          "面向 NFT 资产发现与交易决策的 Web 数据聚合平台及浏览器扩展插件，基于 Firebase Firestore 实时流与 Web Worker 离线程聚合消除高频图表卡顿，支撑 Listing、Trades、Trending 与批量出价。",
+        sortOrder: 7,
+        isFeatured: true,
+        taxonomyEntryIds: [catWeb3],
+        payload: {
+          role: "核心前端开发工程师",
+          period: "2022.01 — 2023.02",
+          stack: [
+            "React 17",
+            "Redux",
+            "Vue 2",
+            "Web Worker",
+            "Highcharts",
+            "ECharts",
+            "Firebase Firestore",
+            "Chrome Extension MV3",
+            "ethers.js",
+          ],
+          context:
+            "B4fomo Web 端面向 NFT 交易员提供实时挂单、成交、热门榜单与出价分析，并配套开发 Chrome Extension MV3 快捷扫货扩展插件。",
+          responsibilities: [
+            "通过 Web Worker（activity.chart.worker.js）将 10M–60D 多粒度时间分桶与稀有度散点计算剥离主线程，消除 Highcharts / ECharts 实时推送卡顿。",
+            "核心参与 Trending 榜单、Collection 详情、Bid 批量出价弹窗及与桌面端联动的 /bot-login 签名登录页研发。",
+            "参与 Chrome Extension MV3 快捷扫货插件（b4fomo-frontend-plugin）Popup Gas 预设配置与存储开发。",
+          ],
+          architecture:
+            "前端订阅 Firebase Firestore 实时流，由 Web Worker 离线程聚合后回传主线程渲染 Highcharts/ECharts，并与 Chrome MV3 扩展共享交易辅助能力。",
+          challenges: ["高频实时行情推送引发主线程计算阻塞，通过 Web Worker 离线程聚合彻底解决。"],
+          outcomes: [
+            "完成 Vue 2 初版向 React 17 高性能行情平台演进，并交付配套 Chrome MV3 快捷扫货插件。",
+          ],
+          links: [{ label: "B4fomo 官网", url: "https://www.b4fomo.io" }],
+          videos: [],
+        },
+      },
+      {
+        slug: "wondercv-hr-im-workspace",
+        title: "超级简历 HR 招聘工作台、直播 IM 与跨端 SSO 登录中心",
+        summary:
+          "覆盖超级简历 B 端 HR 招聘端、招聘直播间实时聊天、B/C 端网易云信 IM、搜简历小程序以及全站跨端统一 SSO 登录中心的综合业务体系。",
+        sortOrder: 8,
+        isFeatured: false,
+        taxonomyEntryIds: [catAiFullstack],
+        payload: {
+          role: "核心前端开发工程师",
+          period: "2020.09 — 2026.05",
+          stack: [
+            "Vue 2",
+            "Vuex",
+            "Element UI",
+            "网易云信 NIM SDK",
+            "Taro 2",
+            "SSO / OAuth",
+            "腾讯验证码 JSBridge",
+          ],
+          context:
+            "为超级简历企业招聘方与求职者提供 B 端 HR 工作台、招聘直播互动、实时 IM 沟通、搜简历小程序及跨全站统一 SSO 登录体系。",
+          responsibilities: [
+            "核心参与 hr-frontend-pc 招聘流、职位管理与招聘直播间聊天室开发，并参与 Taro 2 搜简历小程序维护。",
+            "基于网易云信 NIM SDK 开发 B/C 端单聊、群聊、简历卡片分享与消息流管理功能。",
+            "参与全站统一 SSO 登录中心（PC/Mobile）建设，在腾讯验证码页面兼容 RN、UniApp 与 Web 三套桥接协议，重构 B/C 端微信小程序扫码登录流程。",
+          ],
+          architecture:
+            "统一 SSO 鉴权中心通过协议嗅探桥接服务 Web/H5/App/小程序，B/C 端通过网易云信 NIM 建立低延迟实时求职沟通闭环。",
+          challenges: [
+            "验证码与登录回调需同时兼容浏览器、React Native、UniApp 与微信小程序多端宿主。",
+          ],
+          outcomes: ["稳定支撑 B 端招聘、直播宣讲互动与跨端统一扫码登录体系多年高频迭代。"],
+          links: [
+            { label: "HR 招聘端", url: "https://hr.wondercv.com" },
+            { label: "超级简历官网", url: "https://www.wondercv.com" },
+          ],
+          videos: [],
+        },
+      },
+      {
+        slug: "bitboy-auto-android-bridge",
+        title: "BitBoy Auto — Android 无障碍自动化引擎与自研 WebView JSBridge",
+        summary:
+          "独立研发的 Android 无障碍自动化工具 App，采用 Auto.js 原生脚本引擎 + Vue 2 WebView 混合架构，通过拦截 Android WebChromeClient 控制台消息自研轻量双向 JSBridge 协议。",
+        sortOrder: 9,
+        isFeatured: false,
+        taxonomyEntryIds: [catMobile],
+        payload: {
+          role: "独立研发（100% 独立完成）",
+          period: "2025.02 — 2025.03",
+          stack: [
+            "Android Auto.js",
+            "Vue 2",
+            "WebView JSBridge",
+            "WebChromeClient",
+            "UI Automator XML",
+            "JavaScript",
+          ],
+          context:
+            "基于 Auto.js 与 Vue 2 构建的 Android 无障碍自动化脚本管理客户端，支持可视化配置任务并可靠调度本地无障碍脚本。",
+          responsibilities: [
+            "在原生入口拦截 Android WebChromeClient.onConsoleMessage 自研 jsbridge:// 指令协议，并结合 evaluateJavascript 实现 WebView 与本地脚本引擎双向异步回调。",
+            "基于 Vue 2 搭建可视化任务配置面板、脚本菜单管理与全局一键中止后台脚本管控台。",
+            "结合 Android UI 控件树 XML dump 实现节点解析与容错调度。",
+          ],
+          architecture:
+            "采用 Vue 2 前端壳 + 自研 jsbridge:// 控制台协议层 + Auto.js Android 无障碍执行引擎三层本地混合架构。",
+          challenges: [
+            "在无现成通信框架的 Auto.js WebView 环境中构建稳定双向异步 JSBridge 与安全生命周期中止机制。",
+          ],
+          outcomes: [
+            "100% 独立交付完整 Android 无障碍自动化工具客户端并沉淀轻量级 WebView 混合通信方案。",
+          ],
+          links: [],
+          videos: [],
+        },
+      },
+      {
+        slug: "hefu-smart-construction",
+        title: "荷福智筑 — 智慧工地安全监测大屏与多端告警平台",
+        summary:
+          "面向施工现场安全管理的 Web 监测大屏与移动端平台，围绕深基坑、高支模、塔吊等关键传感器数据实现地图定位、实时图表分析与多级风险告警推送。",
+        sortOrder: 10,
+        isFeatured: false,
+        taxonomyEntryIds: [catAiFullstack],
+        payload: {
+          role: "Web 前端开发工程师",
+          period: "2019.03 — 2020.06",
+          stack: [
+            "Vue.js",
+            "Element UI",
+            "ECharts",
+            "高德地图 API",
+            "Bootstrap",
+            "jQuery",
+            "响应式布局",
+          ],
+          context:
+            "成都电科荷福科技研究院智慧工地安全监测平台，面向深基坑、高支模、塔吊等施工数据提供大屏可视化分析、地图定位与风险告警推送。",
+          responsibilities: [
+            "基于 Vue.js、Element UI、ECharts 与高德地图 API 开发监测大屏、数据列表、趋势图表、地图定位与风险告警界面。",
+            "负责多分辨率响应式适配、主流浏览器兼容性治理及后端接口实时联调优化。",
+          ],
+          architecture:
+            "前后端分离架构，结合高德地图空间点位与 ECharts 时序分析大屏实时呈现施工安全状态并高亮推送告警。",
+          challenges: [
+            "兼顾指挥室大屏、办公 PC 与现场移动设备多分辨率自适应布局及多路实时数据刷新流畅度。",
+          ],
+          outcomes: [
+            "完整交付智慧工地监测大屏与移动端界面，提升多浏览器及多分辨率环境下的可用性与稳定性。",
+          ],
+          links: [],
+          videos: [],
+        },
+      },
     ];
 
     for (const proj of projects) {
@@ -643,7 +921,7 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
         title: proj.title,
         summary: proj.summary,
         sortOrder: proj.sortOrder,
-        isFeatured: true,
+        isFeatured: proj.isFeatured,
         taxonomyEntryIds: proj.taxonomyEntryIds,
         payload: proj.payload,
         seo: {

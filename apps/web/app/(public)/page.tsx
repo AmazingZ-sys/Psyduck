@@ -85,8 +85,8 @@ export default async function HomePage() {
   ] = await Promise.all([
     getPublicSettingsData().catch(() => null),
     getPublicProfileData().catch(() => null),
-    getPublicProjectsData({ featured: true, page: 1, pageSize: 4, noStore: false }),
-    getPublicProjectsData({ page: 1, pageSize: 6, noStore: false }),
+    getPublicProjectsData({ featured: true, page: 1, pageSize: 7, noStore: false }),
+    getPublicProjectsData({ page: 1, pageSize: 12, noStore: false }),
     getPublicSkillsData({ page: 1, pageSize: 50 }),
     getPublicExperiencesData(1, 4),
     getPublicPostsData({ page: 1, pageSize: 3, noStore: false }),
@@ -102,7 +102,7 @@ export default async function HomePage() {
   const showcasedProjects =
     featuredProjectsResult.data.length > 0
       ? featuredProjectsResult.data
-      : recentProjectsResult.data.slice(0, 4);
+      : recentProjectsResult.data.slice(0, 7);
 
   const groupedSkills = new Map<string, typeof skillsResult.data>();
   for (const skill of skillsResult.data) {
@@ -123,7 +123,7 @@ export default async function HomePage() {
   });
 
   const leadProject = showcasedProjects[0] ?? null;
-  const secondaryProjects = showcasedProjects.slice(1, 4);
+  const secondaryProjects = showcasedProjects.slice(1, 7);
   const isResumeOwner = displayName === "林志";
 
   return (
@@ -240,7 +240,7 @@ export default async function HomePage() {
             className="mt-10 flex items-center gap-2 font-mono text-[11px] tracking-[0.16em] text-muted-foreground uppercase"
           >
             <ArrowDown className="h-3.5 w-3.5 animate-bounce text-primary" />
-            <span>向下滚动，全屏展开 MacBook Pro &amp; iPhone 18 Pro Max 交互演示</span>
+            <span>向下滚动，探索精选工程作品</span>
           </div>
         </GsapHeroEntrance>
       </section>

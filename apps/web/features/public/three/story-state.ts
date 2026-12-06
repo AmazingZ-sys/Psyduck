@@ -1,6 +1,10 @@
+import type { PublicProjectListItem } from "@/lib/server/public-api";
+
+export type ShowcaseDeviceMode = "desktop" | "mobile";
+
 export interface DeviceStoryState {
   progress: number;
-  // Laptop kinematics (MacBook Pro 16" Space Black)
+  // Laptop kinematics (Desktop mode only)
   laptopLidAngle: number;
   laptopPosX: number;
   laptopPosY: number;
@@ -8,16 +12,15 @@ export interface DeviceStoryState {
   laptopRotX: number;
   laptopRotY: number;
   laptopScale: number;
-  // Screen blend: 0 = Featured Case Overview, 1 = Fullscreen Architecture View, 2 = Secondary Case
-  screenPhase: number;
-  // Phone kinematics (iPhone 18 Pro Max 2026)
+  // Phone kinematics (Mobile mode only)
   phonePosX: number;
   phonePosY: number;
   phonePosZ: number;
   phoneRotX: number;
   phoneRotY: number;
   phoneScale: number;
-  phoneVisible: number;
+  // Shared screen blend: 0 -> slide 0, 1 -> slide 1, 2 -> slide 2
+  screenPhase: number;
   // Camera kinematics
   cameraX: number;
   cameraY: number;
@@ -25,91 +28,167 @@ export interface DeviceStoryState {
   cameraLookX: number;
   cameraLookY: number;
   cameraLookZ: number;
-  // Subtle pointer parallax target
+  // Subtle pointer parallax target (desktop mouse) & smoothed current values
   pointerX: number;
   pointerY: number;
+  smoothPointerX: number;
+  smoothPointerY: number;
 }
 
-export function createInitialStoryState(): DeviceStoryState {
+export function createInitialStoryState(mode: ShowcaseDeviceMode): DeviceStoryState {
+  if (mode === "mobile") {
+    return {
+      progress: 0,
+      laptopLidAngle: 0,
+      laptopPosX: 0,
+      laptopPosY: 0,
+      laptopPosZ: 0,
+      laptopRotX: 0,
+      laptopRotY: 0,
+      laptopScale: 1,
+      phonePosX: 0,
+      phonePosY: 0.08,
+      phonePosZ: 0,
+      phoneRotX: 0.06,
+      phoneRotY: -0.32,
+      phoneScale: 0.88,
+      screenPhase: 0,
+      cameraX: 0,
+      cameraY: 0.02,
+      cameraZ: 5.15,
+      cameraLookX: 0,
+      cameraLookY: 0.02,
+      cameraLookZ: 0,
+      pointerX: 0,
+      pointerY: 0,
+      smoothPointerX: 0,
+      smoothPointerY: 0,
+    };
+  }
+
   return {
     progress: 0,
-    laptopLidAngle: Math.PI * 0.494,
+    laptopLidAngle: Math.PI * 0.48,
     laptopPosX: 0,
-    laptopPosY: -0.26,
+    laptopPosY: -0.36,
     laptopPosZ: 0,
-    laptopRotX: 0.28,
-    laptopRotY: -0.38,
-    laptopScale: 0.92,
+    laptopRotX: 0.22,
+    laptopRotY: -0.3,
+    laptopScale: 0.96,
+    phonePosX: 0,
+    phonePosY: 0,
+    phonePosZ: 0,
+    phoneRotX: 0,
+    phoneRotY: 0,
+    phoneScale: 1,
     screenPhase: 0,
-    phonePosX: 0.25,
-    phonePosY: -3.2,
-    phonePosZ: 0.65,
-    phoneRotX: 0.14,
-    phoneRotY: Math.PI * 0.95,
-    phoneScale: 0.82,
-    phoneVisible: 0,
     cameraX: 0,
-    cameraY: 1.28,
-    cameraZ: 6.1,
+    cameraY: 1.05,
+    cameraZ: 5.5,
     cameraLookX: 0,
-    cameraLookY: 0.08,
+    cameraLookY: 0.14,
     cameraLookZ: 0,
     pointerX: 0,
     pointerY: 0,
+    smoothPointerX: 0,
+    smoothPointerY: 0,
   };
 }
 
-export interface StoryChapter {
+export interface ShowcaseSlide {
   index: string;
-  eyebrow: string;
-  title: string;
-  description: string;
+  label: string;
   targetProgress: number;
-  screenLabel: string;
+  project: PublicProjectListItem | null;
 }
 
-export const STORY_CHAPTERS: readonly StoryChapter[] = [
-  {
-    index: "01",
-    eyebrow: "MACBOOK PRO 16 · SPACE BLACK",
-    title: "全屏展开，深空黑铝金属机身登场",
-    description:
-      "随滚动直接平滑展开至全屏影院视口；精密 CNC 铝金属机身与全接口轮廓在暗室柔光中缓缓舒展。",
-    targetProgress: 0.08,
-    screenLabel: "MacBook Pro 展开",
-  },
-  {
-    index: "02",
-    eyebrow: "LIQUID RETINA XDR · FULLSCREEN DIVE",
-    title: "推进至全屏视网膜画面，直览全栈架构",
-    description:
-      "开盖唤醒 Liquid Retina XDR 刘海屏并顺滑推近至全屏视野，完整呈现 WonderAI 流式引擎、PDF 单一事实源与多端架构。",
-    targetProgress: 0.48,
-    screenLabel: "全屏架构视窗",
-  },
-  {
-    index: "03",
-    eyebrow: "IPHONE 18 PRO MAX · CAMERA PLATEAU",
-    title: "转场 iPhone 18 Pro Max，360° 洞察多端体验",
-    description:
-      "展示 2026 标志性全宽横向相机平台与 48MP 三摄光学系统，旋转切入 6.9 英寸超窄边框屏呈现 UniApp 3 与鸿蒙 NEXT 移动体验。",
-    targetProgress: 0.76,
-    screenLabel: "iPhone 18 Pro Max",
-  },
-  {
-    index: "04",
-    eyebrow: "APPLE ECOSYSTEM · DUAL LOCKUP",
-    title: "双机合镜定格，自然衔接代表工程案例",
-    description:
-      "MacBook Pro 与 iPhone 18 Pro Max 完成生态合镜并顺滑释放全屏固定，无缝衔接下方精选全栈作品与架构细节。",
-    targetProgress: 0.95,
-    screenLabel: "双机生态合镜",
-  },
-] as const;
+/**
+ * Pick 3 showcase projects best suited for the current device form factor.
+ * - Desktop: prioritizes PC/Web/Desktop flagship projects.
+ * - Mobile: prioritizes Mobile (Android/iOS/HarmonyOS) & mini-game projects first.
+ */
+export function selectShowcaseProjects(
+  projects: PublicProjectListItem[],
+  mode: ShowcaseDeviceMode,
+): [PublicProjectListItem | null, PublicProjectListItem | null, PublicProjectListItem | null] {
+  if (projects.length === 0) return [null, null, null];
 
-export function getChapterIndexForProgress(progress: number): number {
-  if (progress < 0.3) return 0;
-  if (progress < 0.62) return 1;
-  if (progress < 0.86) return 2;
-  return 3;
+  if (mode === "mobile") {
+    const preferredOrder = [
+      "wondercv-mobile-app",
+      "ordz-rush-game",
+      "wondercv-ai-platform",
+      "ordz-bitboy-web3",
+      "bitboy-auto-android-bridge",
+    ];
+    const ranked = [...projects].sort((a, b) => {
+      const ia = preferredOrder.indexOf(a.slug);
+      const ib = preferredOrder.indexOf(b.slug);
+      const ra = ia === -1 ? 999 : ia;
+      const rb = ib === -1 ? 999 : ib;
+      return ra - rb;
+    });
+    const p0 = ranked[0] ?? null;
+    const p1 = ranked[1] ?? p0;
+    const p2 = ranked[2] ?? p1;
+    return [p0, p1, p2];
+  }
+
+  const preferredDesktop = [
+    "wondercv-ai-platform",
+    "b4fomo-desktop-nft",
+    "ordz-rush-game",
+    "ordz-bitboy-web3",
+    "wechat-im-copilot",
+  ];
+  const ranked = [...projects].sort((a, b) => {
+    const ia = preferredDesktop.indexOf(a.slug);
+    const ib = preferredDesktop.indexOf(b.slug);
+    const ra = ia === -1 ? 999 : ia;
+    const rb = ib === -1 ? 999 : ib;
+    return ra - rb;
+  });
+  const p0 = ranked[0] ?? null;
+  const p1 = ranked[1] ?? p0;
+  const p2 = ranked[2] ?? p1;
+  return [p0, p1, p2];
+}
+
+function shortProjectLabel(project: PublicProjectListItem | null, fallback: string): string {
+  if (!project) return fallback;
+  const trimmed = project.title.split(/[—–-]/)[0]?.trim() || project.title;
+  return trimmed.length > 14 ? `${trimmed.slice(0, 14)}…` : trimmed;
+}
+
+export function buildShowcaseSlides(
+  projects: PublicProjectListItem[],
+  mode: ShowcaseDeviceMode,
+): ShowcaseSlide[] {
+  const [p0, p1, p2] = selectShowcaseProjects(projects, mode);
+  return [
+    {
+      index: "01",
+      label: shortProjectLabel(p0, "项目 01"),
+      targetProgress: mode === "desktop" ? 0.28 : 0.14,
+      project: p0,
+    },
+    {
+      index: "02",
+      label: shortProjectLabel(p1, "项目 02"),
+      targetProgress: 0.56,
+      project: p1,
+    },
+    {
+      index: "03",
+      label: shortProjectLabel(p2, "项目 03"),
+      targetProgress: 0.88,
+      project: p2,
+    },
+  ];
+}
+
+export function getSlideIndexForProgress(progress: number): number {
+  if (progress < 0.42) return 0;
+  if (progress < 0.74) return 1;
+  return 2;
 }

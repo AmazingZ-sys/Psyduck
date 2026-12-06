@@ -29,7 +29,7 @@ export function createRoundedPlaneGeometry(
   width: number,
   height: number,
   radius: number,
-  curveSegments = 16,
+  curveSegments = 10,
 ): THREE.ShapeGeometry {
   const shape = createRoundedRectShape(width, height, radius);
   const geometry = new THREE.ShapeGeometry(shape, curveSegments);
@@ -46,13 +46,13 @@ export function createRoundedPlaneGeometry(
 }
 
 /**
- * MacBook-style display plane with rounded top corners and crisp bottom corners.
+ * Laptop display plane with rounded top corners and crisp bottom corners.
  */
 export function createTopRoundedPlaneGeometry(
   width: number,
   height: number,
   topRadius: number,
-  curveSegments = 14,
+  curveSegments = 10,
 ): THREE.ShapeGeometry {
   const hw = width / 2;
   const hh = height / 2;
@@ -81,8 +81,8 @@ export function createTopRoundedPlaneGeometry(
 }
 
 /**
- * Precision CNC-milled rounded slab extruded along Z, centered at (0, 0, 0)
- * with exact final bounding dimensions (width, height, depth).
+ * Lightweight chamfered slab extruded along Z, centered at (0, 0, 0)
+ * with reduced bevel/curve segment counts for smooth 60fps rendering.
  */
 export function createExtrudedSlabGeometry(
   width: number,
@@ -91,7 +91,7 @@ export function createExtrudedSlabGeometry(
   cornerRadius: number,
   bevelSize = 0.008,
   bevelThickness = 0.008,
-  curveSegments = 18,
+  curveSegments = 10,
 ): THREE.ExtrudeGeometry {
   const clampedBevelSize = Math.min(bevelSize, width * 0.1, height * 0.1);
   const clampedBevelThickness = Math.min(bevelThickness, depth * 0.35);
@@ -104,7 +104,7 @@ export function createExtrudedSlabGeometry(
   const geometry = new THREE.ExtrudeGeometry(shape, {
     depth: coreDepth,
     bevelEnabled: true,
-    bevelSegments: 4,
+    bevelSegments: 2,
     steps: 1,
     bevelSize: clampedBevelSize,
     bevelThickness: clampedBevelThickness,
@@ -116,7 +116,7 @@ export function createExtrudedSlabGeometry(
 }
 
 /**
- * MacBook Pro display top-center camera notch (flat top, smoothly rounded bottom corners).
+ * Top-center camera notch (flat top, smoothly rounded bottom corners).
  */
 export function createNotchGeometry(
   width: number,
@@ -136,41 +136,99 @@ export function createNotchGeometry(
   shape.quadraticCurveTo(-hw, -hh, -hw, -hh + r);
   shape.closePath();
 
-  return new THREE.ShapeGeometry(shape, 12);
+  return new THREE.ShapeGeometry(shape, 8);
 }
 
 /**
- * Iconic glossy mirror Apple silhouette (main contour + tilted leaf) for lid & rear glass.
+ * Single-pass opaque shader material that crossfades up to 3 screen textures with
+ * zero transparent overdraw and zero PBR lighting overhead.
  */
-export function createAppleEmblemGeometries(scale = 1): {
-  body: THREE.ShapeGeometry;
-  leaf: THREE.ShapeGeometry;
-} {
-  const s = scale;
-  const bodyShape = new THREE.Shape();
-  // Top dip center
-  bodyShape.moveTo(0, 0.42 * s);
-  // Top-right shoulder down toward bite
-  bodyShape.bezierCurveTo(0.18 * s, 0.56 * s, 0.46 * s, 0.54 * s, 0.56 * s, 0.34 * s);
-  // Bite indentation on right side
-  bodyShape.bezierCurveTo(0.42 * s, 0.24 * s, 0.42 * s, -0.02 * s, 0.58 * s, -0.14 * s);
-  // Lower right curve down to bottom right lobe
-  bodyShape.bezierCurveTo(0.52 * s, -0.44 * s, 0.34 * s, -0.68 * s, 0.16 * s, -0.66 * s);
-  // Bottom center valley
-  bodyShape.bezierCurveTo(0.07 * s, -0.65 * s, 0.04 * s, -0.59 * s, 0, -0.59 * s);
-  bodyShape.bezierCurveTo(-0.04 * s, -0.59 * s, -0.07 * s, -0.65 * s, -0.16 * s, -0.66 * s);
-  // Bottom left lobe up left flank
-  bodyShape.bezierCurveTo(-0.38 * s, -0.68 * s, -0.62 * s, -0.34 * s, -0.6 * s, 0.08 * s);
-  // Upper left shoulder back to top dip
-  bodyShape.bezierCurveTo(-0.58 * s, 0.44 * s, -0.24 * s, 0.58 * s, 0, 0.42 * s);
+export function createScreenCrossfadeMaterial(
+  screens: [THREE.CanvasTexture, THREE.CanvasTexture, THREE.CanvasTexture],
+  initialBrightness = 1,
+): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTex0: { value: screens[0] },
+      uTex1: { value: screens[1] },
+      uTex2: { value: screens[2] },
+      uPhase: { value: 0 },
+      uBrightness: { value: initialBrightness },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uTex0;
+      uniform sampler2D uTex1;
+      uniform sampler2D uTex2;
+      uniform float uPhase;
+      uniform float uBrightness;
+      varying vec2 vUv;
 
-  const leafShape = new THREE.Shape();
-  leafShape.moveTo(0.02 * s, 0.5 * s);
-  leafShape.bezierCurveTo(0.02 * s, 0.72 * s, 0.18 * s, 0.88 * s, 0.34 * s, 0.92 * s);
-  leafShape.bezierCurveTo(0.35 * s, 0.7 * s, 0.2 * s, 0.52 * s, 0.02 * s, 0.5 * s);
+      void main() {
+        float phase = clamp(uPhase, 0.0, 2.0);
+        vec3 col;
+        if (phase <= 1.0) {
+          float t = smoothstep(0.18, 0.82, phase);
+          vec3 c0 = texture2D(uTex0, vUv).rgb;
+          vec3 c1 = texture2D(uTex1, vUv).rgb;
+          col = mix(c0, c1, t);
+        } else {
+          float t = smoothstep(1.18, 1.82, phase);
+          vec3 c1 = texture2D(uTex1, vUv).rgb;
+          vec3 c2 = texture2D(uTex2, vUv).rgb;
+          col = mix(c1, c2, t);
+        }
+        vec3 screenOff = vec3(0.02, 0.025, 0.035);
+        gl_FragColor = vec4(mix(screenOff, col, clamp(uBrightness, 0.0, 1.0)), 1.0);
+      }
+    `,
+    toneMapped: false,
+  });
+}
 
-  return {
-    body: new THREE.ShapeGeometry(bodyShape, 20),
-    leaf: new THREE.ShapeGeometry(leafShape, 16),
-  };
+/**
+ * Update crossfade shader uniforms via mesh reference (React Compiler immutability-safe).
+ */
+export function updateScreenCrossfadeMesh(
+  mesh: THREE.Mesh | null,
+  phase: number,
+  brightness: number,
+): void {
+  if (!mesh) return;
+  const mat = mesh.material;
+  if (mat instanceof THREE.ShaderMaterial) {
+    mat.uniforms.uPhase.value = phase;
+    mat.uniforms.uBrightness.value = brightness;
+  }
+}
+
+/**
+ * Zero-cost baked radial ground shadow texture (replaces expensive ContactShadows render-target pass).
+ */
+export function createSoftShadowTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const grad = ctx.createRadialGradient(128, 128, 12, 128, 128, 124);
+    grad.addColorStop(0, "rgba(0, 0, 0, 0.62)");
+    grad.addColorStop(0.45, "rgba(0, 0, 0, 0.28)");
+    grad.addColorStop(0.8, "rgba(0, 0, 0, 0.06)");
+    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
 }

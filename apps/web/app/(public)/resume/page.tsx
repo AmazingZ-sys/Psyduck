@@ -57,7 +57,7 @@ export default async function ResumePage() {
     getPublicProfileData().catch(() => null),
     getPublicExperiencesData(1, 50),
     getPublicSkillsData({ page: 1, pageSize: 50 }),
-    getPublicProjectsData({ page: 1, pageSize: 6, noStore: false }),
+    getPublicProjectsData({ page: 1, pageSize: 10, noStore: false }),
   ]);
 
   const siteUrl = getTrustedSiteUrl();

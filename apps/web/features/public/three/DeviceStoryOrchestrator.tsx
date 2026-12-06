@@ -4,6 +4,7 @@ import { type ComponentType, useEffect, useRef, useState } from "react";
 import type { PublicProjectListItem } from "@/lib/server/public-api";
 import type { DeviceStoryExperienceProps } from "./DeviceStoryExperience";
 import { StaticDevicePoster } from "./StaticDevicePoster";
+import type { ShowcaseDeviceMode } from "./story-state";
 
 interface DeviceStoryOrchestratorProps {
   projects: PublicProjectListItem[];
@@ -19,7 +20,6 @@ function detectWebGL2Support(): boolean {
       failIfMajorPerformanceCaveat: false,
     });
     if (!gl) return false;
-    // Immediately release probe context to keep WebGL context count minimal.
     const loseExt = gl.getExtension("WEBGL_lose_context");
     loseExt?.loseContext();
     return true;
@@ -32,7 +32,8 @@ export function DeviceStoryOrchestrator({ projects, ownerName }: DeviceStoryOrch
   const gateRef = useRef<HTMLDivElement | null>(null);
   const [ExperienceComponent, setExperienceComponent] =
     useState<ComponentType<DeviceStoryExperienceProps> | null>(null);
-  const [fallbackReason, setFallbackReason] = useState<string>("RESPONSIVE STUDIO PREVIEW");
+  const [deviceMode, setDeviceMode] = useState<ShowcaseDeviceMode | null>(null);
+  const [fallbackReason, setFallbackReason] = useState<string>("STATIC PREVIEW");
   const [permanentlyDisabled, setPermanentlyDisabled] = useState(false);
 
   useEffect(() => {
@@ -45,14 +46,14 @@ export function DeviceStoryOrchestrator({ projects, ownerName }: DeviceStoryOrch
     let loadStarted = false;
     let observer: IntersectionObserver | null = null;
 
+    const syncDeviceMode = () => {
+      setDeviceMode(desktopQuery.matches ? "desktop" : "mobile");
+    };
+
     const evaluate = () => {
+      syncDeviceMode();
       if (reducedQuery.matches) {
         setFallbackReason("REDUCED MOTION PREVIEW");
-        setExperienceComponent(null);
-        return false;
-      }
-      if (!desktopQuery.matches) {
-        setFallbackReason("RESPONSIVE STUDIO PREVIEW");
         setExperienceComponent(null);
         return false;
       }
@@ -68,7 +69,6 @@ export function DeviceStoryOrchestrator({ projects, ownerName }: DeviceStoryOrch
       if (loadStarted || cancelled) return;
       if (!evaluate()) return;
 
-      // Per docs/ANIMATION.md: do not swap in 3D if reader already scrolled past the section.
       const gateEl = gateRef.current;
       if (gateEl && gateEl.getBoundingClientRect().bottom < 0) {
         return;
@@ -77,8 +77,7 @@ export function DeviceStoryOrchestrator({ projects, ownerName }: DeviceStoryOrch
       loadStarted = true;
       import("./DeviceStoryExperience")
         .then((mod) => {
-          if (cancelled) return;
-          if (!desktopQuery.matches || reducedQuery.matches) return;
+          if (cancelled || reducedQuery.matches) return;
           setExperienceComponent(() => mod.default);
         })
         .catch(() => {
@@ -98,13 +97,14 @@ export function DeviceStoryOrchestrator({ projects, ownerName }: DeviceStoryOrch
               load3DChunk();
             }
           },
-          { rootMargin: "260px 0px" },
+          { rootMargin: "240px 0px" },
         );
         observer.observe(gateEl);
       }
     }
 
-    const handlePreferenceChange = () => {
+    const handleChange = () => {
+      syncDeviceMode();
       if (!evaluate()) {
         observer?.disconnect();
       } else if (!loadStarted) {
@@ -112,21 +112,22 @@ export function DeviceStoryOrchestrator({ projects, ownerName }: DeviceStoryOrch
       }
     };
 
-    desktopQuery.addEventListener("change", handlePreferenceChange);
-    reducedQuery.addEventListener("change", handlePreferenceChange);
+    desktopQuery.addEventListener("change", handleChange);
+    reducedQuery.addEventListener("change", handleChange);
 
     return () => {
       cancelled = true;
       observer?.disconnect();
-      desktopQuery.removeEventListener("change", handlePreferenceChange);
-      reducedQuery.removeEventListener("change", handlePreferenceChange);
+      desktopQuery.removeEventListener("change", handleChange);
+      reducedQuery.removeEventListener("change", handleChange);
     };
   }, [permanentlyDisabled]);
 
-  if (ExperienceComponent && !permanentlyDisabled) {
+  if (ExperienceComponent && deviceMode && !permanentlyDisabled) {
     return (
       <div ref={gateRef}>
         <ExperienceComponent
+          deviceMode={deviceMode}
           projects={projects}
           ownerName={ownerName}
           onPermanentFailure={() => {
@@ -141,7 +142,12 @@ export function DeviceStoryOrchestrator({ projects, ownerName }: DeviceStoryOrch
 
   return (
     <div ref={gateRef}>
-      <StaticDevicePoster projects={projects} ownerName={ownerName} modeLabel={fallbackReason} />
+      <StaticDevicePoster
+        projects={projects}
+        ownerName={ownerName}
+        deviceMode={deviceMode}
+        modeLabel={fallbackReason}
+      />
     </div>
   );
 }
