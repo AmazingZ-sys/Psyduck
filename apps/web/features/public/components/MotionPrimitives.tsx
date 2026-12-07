@@ -33,7 +33,7 @@ export function ScrollReveal({
     }
     const rect = node.getBoundingClientRect();
     // Keep anything already near or inside the initial viewport immediately visible.
-    if (rect.top < window.innerHeight * 0.94) {
+    if (rect.top < window.innerHeight * 1.08) {
       return;
     }
 
@@ -56,7 +56,7 @@ export function ScrollReveal({
           }
         }
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.05 },
+      { rootMargin: "0px 0px 80px 0px", threshold: 0.01 },
     );
 
     observer.observe(node);

@@ -27,8 +27,8 @@
 
   /* Apple-calibrated studio surfaces & optical depth */
   --surface-elevated: #151b24;
-  --surface-glass: rgba(16, 20, 27, 0.72);
-  --surface-glass-strong: rgba(20, 26, 35, 0.86);
+  --surface-glass: rgba(16, 20, 27, 0.9);
+  --surface-glass-strong: rgba(20, 26, 35, 0.94);
   --surface-subtle: rgba(255, 255, 255, 0.035);
   --border-subtle: rgba(242, 246, 252, 0.09);
   --border-strong: rgba(242, 246, 252, 0.17);
@@ -68,8 +68,8 @@
 
   /* Apple Editorial Ceramic light surfaces */
   --surface-elevated: #fafbf9;
-  --surface-glass: rgba(243, 245, 242, 0.78);
-  --surface-glass-strong: rgba(255, 255, 255, 0.88);
+  --surface-glass: rgba(243, 245, 242, 0.94);
+  --surface-glass-strong: rgba(255, 255, 255, 0.96);
   --surface-subtle: rgba(17, 26, 32, 0.03);
   --border-subtle: rgba(17, 26, 32, 0.085);
   --border-strong: rgba(17, 26, 32, 0.16);

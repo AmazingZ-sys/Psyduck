@@ -16,7 +16,12 @@ import { JsonLdScript } from "@/features/public/components/JsonLdScript";
 import { ReadingProgressBar } from "@/features/public/components/MotionPrimitives";
 import { BreadcrumbNav, PostShowcaseCard } from "@/features/public/components/PublicPrimitives";
 import { PublicTipTapRenderer } from "@/features/public/components/PublicTipTapRenderer";
-import { formatIsoDate, getInitials, resolveSiteName } from "@/features/public/lib/format";
+import {
+  DEFAULT_SITE_OG_IMAGE,
+  formatIsoDate,
+  getInitials,
+  resolveSiteName,
+} from "@/features/public/lib/format";
 
 export const revalidate = 300;
 
@@ -57,7 +62,7 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
     publishedTime: post.publishedAt,
     modifiedTime: post.updatedAt,
     authors: [authorName],
-    ogImage: post.seo.ogImage ?? post.cover ?? settings?.defaultOgMedia ?? null,
+    ogImage: post.seo.ogImage ?? post.cover ?? settings?.defaultOgMedia ?? DEFAULT_SITE_OG_IMAGE,
   });
 }
 
@@ -219,9 +224,22 @@ export default async function BlogPostDetailPage({ params }: BlogPostPageProps) 
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
           {/* Mobile collapsible native TOC (works with zero JS!) */}
           {post.headings.length > 0 ? (
-            <details className="studio-card mb-10 rounded-2xl p-4 lg:hidden">
-              <summary className="cursor-pointer font-mono text-xs font-medium tracking-[0.14em] text-primary uppercase">
-                展开文章目录（{post.headings.length} 节）
+            <details className="group studio-card mb-10 rounded-2xl p-4 lg:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between font-mono text-xs font-medium tracking-[0.14em] text-primary uppercase [&::-webkit-details-marker]:hidden">
+                <span>
+                  <span className="group-open:hidden">
+                    展开文章目录（{post.headings.length} 节）
+                  </span>
+                  <span className="hidden group-open:inline">
+                    收起文章目录（{post.headings.length} 节）
+                  </span>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="text-[10px] transition-transform duration-200 group-open:rotate-180"
+                >
+                  ▼
+                </span>
               </summary>
               <ul className="mt-3 space-y-2 border-t border-[var(--border-subtle)] pt-3 text-sm">
                 {post.headings.map((h) => (

@@ -195,12 +195,93 @@ export function PaginationNav({
   );
 }
 
+interface BlueprintSpec {
+  code: string;
+  tag: string;
+  nodes: [string, string, string];
+  metrics: [string, string];
+  accent: string;
+}
+
+const PROJECT_BLUEPRINTS: Record<string, BlueprintSpec> = {
+  "wondercv-ai-platform": {
+    code: "ARCH · AI AGENT & SSR",
+    tag: "SINGLE SOURCE OF TRUTH",
+    nodes: ["ReadableStream SSE", "ReAct Tool Queue", "Rollup + Puppeteer 21"],
+    metrics: ["10M+ Users", "PDF +30%"],
+    accent: "#53e7c3",
+  },
+  "b4fomo-desktop-nft": {
+    code: "ARCH · DESKTOP FULLSTACK",
+    tag: "ELECTRON + SQLITE3 MVC",
+    nodes: ["BrowserView + CRX3", "IPC Gateway → DAO", "Seaport Patch Engine"],
+    metrics: ["4 Tables Cascade", "PRAGMA Auto-Migrate"],
+    accent: "#60a5fa",
+  },
+  "ordz-bitboy-web3": {
+    code: "ARCH · CRYPTO & HARDWARE",
+    tag: "ECDSA / TAPROOT + KOTLIN",
+    nodes: ["6 BTC Wallets", "Express Verify Service", "BitBoy NFC / sysfs"],
+    metrics: ["2,000 Units Shipped", "18 Admin Domains"],
+    accent: "#fbbf24",
+  },
+  "wechat-im-copilot": {
+    code: "ARCH · DUAL SIDECAR",
+    tag: "ELECTRON 34 + PYTHON",
+    nodes: ["Electron DPI Dock", "Flask + Gevent WS", "PyInstaller Single-Bin"],
+    metrics: ["MD5 Dedupe", "Auto Tree Reap"],
+    accent: "#34d399",
+  },
+  "wondercv-mobile-app": {
+    code: "ARCH · CROSS-PLATFORM",
+    tag: "UNIAPP 3 + HARMONY NEXT",
+    nodes: ["Vue 3.5 + TS Core", "Native Stream + UTS", "iOS / Android / HMOS"],
+    metrics: ["Build <10 min", "Maint -60%"],
+    accent: "#53e7c3",
+  },
+  "ordz-rush-game": {
+    code: "ARCH · PIXEL GAME ENGINE",
+    tag: "PHASER 3.70 + GAMEPAD",
+    nodes: ["22 ASCII Matrices", "Arcade Physics Loop", "RN WebView Bridge"],
+    metrics: ["22 Levels", "96%+ Commits"],
+    accent: "#f472b6",
+  },
+  "b4fomo-web-analytics": {
+    code: "ARCH · REALTIME ANALYTICS",
+    tag: "FIRESTORE + WEB WORKER",
+    nodes: ["Firestore Snapshot", "Off-Thread Worker", "Highcharts + MV3"],
+    metrics: ["10M–60D Buckets", "Zero Main-Thread Jank"],
+    accent: "#60a5fa",
+  },
+  "wondercv-hr-im-workspace": {
+    code: "ARCH · B2B HR & SSO",
+    tag: "NIM IM + MULTI-HOST SSO",
+    nodes: ["HR Live Workspace", "NetEase NIM SDK", "RN / UniApp / Web SSO"],
+    metrics: ["B/C Dual IM", "Unified Auth"],
+    accent: "#a78bfa",
+  },
+  "bitboy-auto-android-bridge": {
+    code: "ARCH · HYBRID BRIDGE",
+    tag: "AUTO.JS + CUSTOM JSBRIDGE",
+    nodes: ["Vue 2 Control UI", "jsbridge:// Protocol", "Android Accessibility"],
+    metrics: ["100% Solo Build", "Two-Way Async RPC"],
+    accent: "#34d399",
+  },
+  "hefu-smart-construction": {
+    code: "ARCH · IOT DASHBOARD",
+    tag: "ECHARTS + AMAP TELEMETRY",
+    nodes: ["IoT Sensor Feed", "AMap Geo Spatial", "Multi-Screen Alerting"],
+    metrics: ["Real-Time Alerts", "Big-Screen + H5"],
+    accent: "#38bdf8",
+  },
+};
+
 export function ProjectCoverArt({
   project,
   priority = false,
   aspectClass = "aspect-[16/10]",
 }: {
-  project: Pick<PublicProjectListItem, "title" | "role" | "stack" | "cover" | "period">;
+  project: Pick<PublicProjectListItem, "slug" | "title" | "role" | "stack" | "cover" | "period">;
   priority?: boolean;
   aspectClass?: string;
 }) {
@@ -220,55 +301,181 @@ export function ProjectCoverArt({
     );
   }
 
-  // Bespoke Apple studio architectural concept visual when a project has no cover image yet
+  const bp = PROJECT_BLUEPRINTS[project.slug] ?? {
+    code: "ARCH · SYSTEM BLUEPRINT",
+    tag: "PRODUCTION ARCHITECTURE",
+    nodes: [
+      project.stack[0] || "Frontend",
+      project.stack[1] || "Core Service",
+      project.stack[2] || "Delivery Pipeline",
+    ],
+    metrics: [project.period || "Production", `${project.stack.length || 3}+ Tech Stack`],
+    accent: "#53e7c3",
+  };
+
+  // Bespoke architectural schematic diagram (avoids repeating card title/role/tags shown below)
   return (
     <div
-      className={`relative flex flex-col justify-between overflow-hidden bg-[var(--surface-elevated)] p-6 ${aspectClass}`}
+      aria-hidden="true"
+      className={`relative flex flex-col justify-between overflow-hidden bg-[#0c1118] p-5 text-white ${aspectClass}`}
     >
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-80"
+        className="pointer-events-none absolute inset-0 opacity-85"
         style={{
-          backgroundImage:
-            "radial-gradient(circle at 18% 18%, var(--hero-glow-primary), transparent 55%), radial-gradient(circle at 86% 84%, var(--hero-glow-secondary), transparent 55%)",
+          backgroundImage: `radial-gradient(circle at 18% 18%, ${bp.accent}24, transparent 52%), radial-gradient(circle at 86% 84%, rgba(96, 152, 255, 0.16), transparent 54%)`,
         }}
       />
       <div
-        aria-hidden="true"
-        className="studio-grid-pattern pointer-events-none absolute inset-0"
+        className="pointer-events-none absolute inset-0 opacity-35"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)",
+          backgroundSize: "32px 32px",
+        }}
       />
 
-      <div className="relative z-10 flex items-center justify-between">
-        <div className="flex items-center gap-1.5" aria-hidden="true">
-          <span className="h-2.5 w-2.5 rounded-full bg-border" />
-          <span className="h-2.5 w-2.5 rounded-full bg-border" />
-          <span className="h-2.5 w-2.5 rounded-full bg-primary/70" />
-        </div>
-        {project.period ? (
-          <span className="rounded-full border border-[var(--border-subtle)] bg-card/80 px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-            {project.period}
-          </span>
-        ) : null}
-      </div>
-
-      <div className="relative z-10 space-y-2">
-        <p className="font-mono text-[11px] tracking-[0.14em] text-primary uppercase">
-          {project.role || "ENGINEERING CASE"}
-        </p>
-        <p className="line-clamp-2 text-lg font-semibold tracking-tight text-foreground sm:text-xl">
-          {project.title}
-        </p>
-      </div>
-
-      <div className="relative z-10 flex flex-wrap gap-1.5">
-        {project.stack.slice(0, 4).map((tech) => (
+      {/* Top schematic bar */}
+      <div className="relative z-10 flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-2 font-mono text-[10px] tracking-[0.14em] text-white/75 uppercase">
           <span
-            key={tech}
-            className="rounded-full border border-[var(--border-subtle)] bg-card/85 px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground"
+            className="h-2 w-2 rounded-full"
+            style={{ backgroundColor: bp.accent, boxShadow: `0 0 10px ${bp.accent}` }}
+          />
+          <span>{bp.code}</span>
+        </span>
+        <span className="rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-0.5 font-mono text-[10px] text-white/65">
+          {bp.tag}
+        </span>
+      </div>
+
+      {/* Central vector architecture flow diagram */}
+      <div className="relative z-10 my-auto py-3">
+        <svg
+          viewBox="0 0 420 118"
+          className="h-auto w-full transition-transform duration-500 ease-out group-hover:scale-[1.015]"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          {/* Connecting rails */}
+          <line
+            x1="124"
+            y1="59"
+            x2="152"
+            y2="59"
+            stroke={bp.accent}
+            strokeOpacity="0.65"
+            strokeWidth="1.5"
+            strokeDasharray="4 3"
+          />
+          <polygon points="152,55 159,59 152,63" fill={bp.accent} fillOpacity="0.85" />
+          <line
+            x1="268"
+            y1="59"
+            x2="296"
+            y2="59"
+            stroke={bp.accent}
+            strokeOpacity="0.65"
+            strokeWidth="1.5"
+            strokeDasharray="4 3"
+          />
+          <polygon points="296,55 303,59 296,63" fill={bp.accent} fillOpacity="0.85" />
+
+          {/* Node 1 */}
+          <rect
+            x="4"
+            y="24"
+            width="120"
+            height="70"
+            rx="12"
+            fill="rgba(255,255,255,0.045)"
+            stroke="rgba(255,255,255,0.14)"
+          />
+          <text
+            x="16"
+            y="45"
+            fill={bp.accent}
+            fontSize="9"
+            fontFamily="monospace"
+            letterSpacing="1"
           >
-            {tech}
-          </span>
-        ))}
+            01 · INPUT
+          </text>
+          <text
+            x="16"
+            y="67"
+            fill="#f1f5f9"
+            fontSize="10.5"
+            fontWeight="600"
+            fontFamily="ui-monospace, monospace"
+          >
+            {bp.nodes[0].slice(0, 16)}
+          </text>
+          <rect x="16" y="77" width="54" height="4" rx="2" fill={bp.accent} fillOpacity="0.45" />
+
+          {/* Node 2 (highlighted core) */}
+          <rect
+            x="159"
+            y="18"
+            width="109"
+            height="82"
+            rx="14"
+            fill={`${bp.accent}18`}
+            stroke={bp.accent}
+            strokeOpacity="0.65"
+          />
+          <text
+            x="171"
+            y="40"
+            fill={bp.accent}
+            fontSize="9"
+            fontFamily="monospace"
+            letterSpacing="1"
+          >
+            02 · CORE
+          </text>
+          <text
+            x="171"
+            y="64"
+            fill="#ffffff"
+            fontSize="10.5"
+            fontWeight="600"
+            fontFamily="ui-monospace, monospace"
+          >
+            {bp.nodes[1].slice(0, 15)}
+          </text>
+          <rect x="171" y="77" width="76" height="4" rx="2" fill={bp.accent} fillOpacity="0.8" />
+
+          {/* Node 3 */}
+          <rect
+            x="303"
+            y="24"
+            width="113"
+            height="70"
+            rx="12"
+            fill="rgba(255,255,255,0.045)"
+            stroke="rgba(255,255,255,0.14)"
+          />
+          <text x="315" y="45" fill="#94a3b8" fontSize="9" fontFamily="monospace" letterSpacing="1">
+            03 · OUTPUT
+          </text>
+          <text
+            x="315"
+            y="67"
+            fill="#f1f5f9"
+            fontSize="10.5"
+            fontWeight="600"
+            fontFamily="ui-monospace, monospace"
+          >
+            {bp.nodes[2].slice(0, 15)}
+          </text>
+          <rect x="315" y="77" width="60" height="4" rx="2" fill="rgba(255,255,255,0.28)" />
+        </svg>
+      </div>
+
+      {/* Bottom telemetry bar */}
+      <div className="relative z-10 flex items-center justify-between gap-2 border-t border-white/10 pt-2.5 font-mono text-[10px]">
+        <span style={{ color: bp.accent }}>{bp.metrics[0]}</span>
+        <span className="text-white/60">{bp.metrics[1]}</span>
       </div>
     </div>
   );

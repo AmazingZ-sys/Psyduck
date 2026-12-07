@@ -44,7 +44,16 @@ function drawWrappedText(
   lineHeight: number,
   maxLines: number,
 ): number {
-  const tokens = text.match(/[A-Za-z0-9._:/-]+|\s+|[^\sA-Za-z0-9._:/-]/g) ?? [...text];
+  const rawTokens = text.match(/[A-Za-z0-9._:/-]+|\s+|[^\sA-Za-z0-9._:/-]/g) ?? [...text];
+  // Keep closing/separating punctuation glued to the preceding token to avoid orphan leading punctuation.
+  const tokens: string[] = [];
+  for (const tok of rawTokens) {
+    if (tokens.length > 0 && /^[、，。：；！？）)》】]+$/.test(tok)) {
+      tokens[tokens.length - 1] += tok;
+    } else {
+      tokens.push(tok);
+    }
+  }
   let line = "";
   let lineCount = 0;
   let cursorY = y;
@@ -56,7 +65,8 @@ function drawWrappedText(
     if (ctx.measureText(testLine).width > maxWidth && line.trim().length > 0) {
       lineCount += 1;
       if (lineCount >= maxLines) {
-        ctx.fillText(`${line.trimEnd()}…`, x, cursorY);
+        const cleanEnd = line.trimEnd().replace(/[（(《【、，：:]+$/, "");
+        ctx.fillText(`${cleanEnd}…`, x, cursorY);
         return cursorY + lineHeight;
       }
       ctx.fillText(line.trimEnd(), x, cursorY);
@@ -117,6 +127,31 @@ function drawStudioBackdrop(ctx: CanvasRenderingContext2D, width: number, height
   bloom2.addColorStop(1, "rgba(96, 152, 255, 0)");
   ctx.fillStyle = bloom2;
   ctx.fillRect(0, 0, width, height);
+}
+
+function getMobileBannerSubtitle(project: PublicProjectListItem | null): string {
+  switch (project?.slug) {
+    case "wondercv-ai-platform":
+      return "WonderAI · SSR · PDF 单一事实源";
+    case "wondercv-mobile-app":
+      return "Android · iOS · 鸿蒙 · 小程序";
+    case "b4fomo-desktop-nft":
+      return "Electron · Node MVC · SQLite3";
+    case "ordz-bitboy-web3":
+      return "ECDSA 验签 · 18 域后台 · 掌机";
+    case "wechat-im-copilot":
+      return "Electron 34 · Python Sidecar";
+    default:
+      return "Web · Node.js · AI 全栈架构";
+  }
+}
+
+function compactTechPill(tech: string): string {
+  if (tech === "JavaScript (ES6+)") return "ES6+";
+  if (tech === "HTML5 Gamepad API") return "Gamepad API";
+  if (tech === "React Native WebView Bridge") return "WebView Bridge";
+  if (tech === "Python Django/Flask") return "Django / Flask";
+  return tech.length > 15 ? `${tech.slice(0, 14)}…` : tech;
 }
 
 function getProjectKpis(project: PublicProjectListItem | null): Array<{ k: string; v: string }> {
@@ -514,7 +549,7 @@ function drawMobileProjectScreen(
 
       ctx.fillStyle = "#ffffff";
       ctx.font = '600 21px "Instrument Sans Variable", -apple-system, "PingFang SC", sans-serif';
-      ctx.fillText("Android · iOS · 鸿蒙 · 小程序", 68, boxY + 86);
+      ctx.fillText(getMobileBannerSubtitle(project), 68, boxY + 86);
 
       ctx.strokeStyle = "#53e7c3";
       ctx.lineWidth = 3;
@@ -554,7 +589,7 @@ function drawMobileProjectScreen(
   let sx = 32;
   ctx.font = '500 14px "IBM Plex Mono", -apple-system, "PingFang SC", sans-serif';
   for (const tech of stack) {
-    const label = tech.length > 15 ? `${tech.slice(0, 14)}…` : tech;
+    const label = compactTechPill(tech);
     const w = ctx.measureText(label).width + 24;
     if (sx + w > width - 32) break;
     drawRoundedRect(ctx, sx, 892, w, 36, 18);
@@ -571,7 +606,7 @@ function drawMobileProjectScreen(
   // Subtle timeline metadata line above bottom dock safe zone
   ctx.fillStyle = "#94a3b8";
   ctx.font = '500 13px "IBM Plex Mono", monospace';
-  ctx.fillText(project?.period || "2020.08 — 2026.06", 34, 964);
+  ctx.fillText(project?.period || "2020.08 — 至今", 34, 964);
   ctx.fillStyle = "#53e7c3";
   ctx.textAlign = "right";
   ctx.fillText("FULLSCREEN SHOWCASE", width - 34, 964);

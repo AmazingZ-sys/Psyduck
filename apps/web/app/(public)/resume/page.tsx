@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, Download, GraduationCap, Mail, MapPin, Phone } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Download,
+  GitPullRequest,
+  GraduationCap,
+  Mail,
+  MapPin,
+} from "lucide-react";
 import { buildBreadcrumbJsonLd, buildProfilePageJsonLd, createPageMetadata } from "@psyduck/seo";
 import {
   getPublicExperiencesData,
@@ -16,10 +24,12 @@ import { PrintResumeButton } from "@/features/public/components/MotionPrimitives
 import { BreadcrumbNav, EmptyStateCard } from "@/features/public/components/PublicPrimitives";
 import {
   RESUME_EDUCATION,
-  RESUME_META,
+  RESUME_OPEN_SOURCE,
+  RESUME_PUBLIC_PDF_PATH,
   RESUME_STRENGTHS,
 } from "@/features/public/data/resume-content";
 import {
+  DEFAULT_SITE_OG_IMAGE,
   FALLBACK_BRAND,
   formatExperiencePeriod,
   formatIsoDate,
@@ -47,7 +57,7 @@ export async function generateMetadata(): Promise<Metadata> {
     siteUrl: getTrustedSiteUrl(),
     indexable: isSiteEffectivelyIndexable(settings),
     ogType: "profile",
-    ogImage: profile?.portrait ?? settings?.defaultOgMedia ?? null,
+    ogImage: profile?.portrait ?? settings?.defaultOgMedia ?? DEFAULT_SITE_OG_IMAGE,
   });
 }
 
@@ -65,6 +75,9 @@ export default async function ResumePage() {
   const headline = profile?.headline?.trim() || FALLBACK_BRAND.headline;
   const links = mergePublicLinks(profile, settings);
   const isResumeOwner = displayName === "林志";
+  const pdfDownloadUrl = profile?.resumePdf?.url ?? (isResumeOwner ? RESUME_PUBLIC_PDF_PATH : null);
+  const resumeProjects = isResumeOwner ? projectsResult.data.slice(0, 5) : projectsResult.data;
+  const totalProjectsCount = projectsResult.pagination.total;
 
   const groupedSkills = new Map<string, typeof skillsResult.data>();
   for (const skill of skillsResult.data) {
@@ -117,10 +130,10 @@ export default async function ResumePage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              {profile?.resumePdf ? (
+              {pdfDownloadUrl ? (
                 <a
-                  href={profile.resumePdf.url}
-                  download
+                  href={pdfDownloadUrl}
+                  download={isResumeOwner ? "林志-全栈开发工程师简历.pdf" : true}
                   className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition-all hover:brightness-105"
                 >
                   <Download className="h-4 w-4" />
@@ -158,15 +171,6 @@ export default async function ResumePage() {
                     <MapPin className="h-3.5 w-3.5 text-primary" />
                     <span>{profile.locationLabel}</span>
                   </span>
-                ) : null}
-                {isResumeOwner ? (
-                  <a
-                    href={`tel:${RESUME_META.phone.replace(/-/g, "")}`}
-                    className="inline-flex items-center gap-1.5 font-mono hover:text-primary"
-                  >
-                    <Phone className="h-3.5 w-3.5 text-primary" />
-                    <span>{RESUME_META.phone}</span>
-                  </a>
                 ) : null}
                 {profile?.publicEmail ? (
                   <a
@@ -285,16 +289,27 @@ export default async function ResumePage() {
               ) : null}
 
               {/* Selected Projects */}
-              {projectsResult.data.length > 0 ? (
+              {resumeProjects.length > 0 ? (
                 <section aria-labelledby="resume-projects">
-                  <h2
-                    id="resume-projects"
-                    className="mb-5 font-mono text-xs font-semibold tracking-[0.18em] text-primary uppercase"
-                  >
-                    代表项目经历 · SELECTED PROJECTS
-                  </h2>
+                  <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+                    <h2
+                      id="resume-projects"
+                      className="font-mono text-xs font-semibold tracking-[0.18em] text-primary uppercase"
+                    >
+                      核心代表项目 · SELECTED PROJECTS
+                    </h2>
+                    {totalProjectsCount > resumeProjects.length ? (
+                      <Link
+                        href="/projects"
+                        className="no-print inline-flex items-center gap-1 font-mono text-xs text-primary hover:underline"
+                      >
+                        <span>查看全部 {totalProjectsCount} 个项目</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    ) : null}
+                  </div>
                   <div className="space-y-6">
-                    {projectsResult.data.map((project) => (
+                    {resumeProjects.map((project) => (
                       <div
                         key={project.slug}
                         className="border-b border-[var(--border-subtle)] pb-5 last:border-b-0 last:pb-0"
@@ -345,6 +360,75 @@ export default async function ResumePage() {
                 </section>
               ) : null}
 
+              {/* Open Source Contributions */}
+              {isResumeOwner && RESUME_OPEN_SOURCE.length > 0 ? (
+                <section aria-labelledby="resume-opensource">
+                  <h2
+                    id="resume-opensource"
+                    className="mb-4 font-mono text-xs font-semibold tracking-[0.18em] text-primary uppercase"
+                  >
+                    开源贡献 · OPEN SOURCE
+                  </h2>
+                  <div className="space-y-4">
+                    {RESUME_OPEN_SOURCE.map((item) => (
+                      <div
+                        key={item.repo}
+                        className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 sm:p-5"
+                      >
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <a
+                              href={item.repoUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 text-base font-semibold text-foreground hover:text-primary"
+                            >
+                              <GitPullRequest className="h-4 w-4 text-primary" />
+                              <span>{item.repo}</span>
+                              <ArrowUpRight className="no-print h-3.5 w-3.5 text-muted-foreground" />
+                            </a>
+                            <span className="rounded-full bg-primary/15 px-2.5 py-0.5 font-mono text-[11px] font-medium text-primary">
+                              {item.starsLabel}
+                            </span>
+                          </div>
+                          <span className="font-mono text-xs text-muted-foreground">
+                            {item.role}
+                          </span>
+                        </div>
+                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                          {item.summary}
+                        </p>
+                        <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-foreground/90 sm:text-sm">
+                          {item.highlights.map((bullet, idx) => (
+                            <li key={idx} className="flex gap-2">
+                              <span
+                                aria-hidden="true"
+                                className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
+                              />
+                              <span>{bullet}</span>
+                            </li>
+                          ))}
+                        </ul>
+                        <div className="no-print mt-3 flex flex-wrap gap-2">
+                          {item.prs.map((pr) => (
+                            <a
+                              key={pr.url}
+                              href={pr.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-card px-2.5 py-0.5 font-mono text-[11px] text-primary hover:border-primary/50"
+                            >
+                              <span>{pr.label}</span>
+                              <ArrowUpRight className="h-3 w-3" />
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+
               {/* Technical Skills */}
               {skillGroups.length > 0 ? (
                 <section aria-labelledby="resume-skills">
@@ -355,10 +439,14 @@ export default async function ResumePage() {
                     核心技术栈 · SKILLS
                   </h2>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    {skillGroups.map(([group, groupSkills]) => (
+                    {skillGroups.map(([group, groupSkills], idx) => (
                       <div
                         key={group}
-                        className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4"
+                        className={`rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 ${
+                          skillGroups.length % 2 === 1 && idx === skillGroups.length - 1
+                            ? "sm:col-span-2"
+                            : ""
+                        }`}
                       >
                         <h3 className="text-sm font-semibold text-foreground">{group}</h3>
                         <p className="mt-2 text-xs leading-relaxed text-muted-foreground">

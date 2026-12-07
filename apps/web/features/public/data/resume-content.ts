@@ -26,13 +26,26 @@ export interface ResumeStrength {
   description: string;
 }
 
+export interface ResumeOpenSourceContribution {
+  repo: string;
+  repoUrl: string;
+  starsLabel: string;
+  role: string;
+  summary: string;
+  highlights: string[];
+  prs: Array<{ label: string; url: string }>;
+}
+
+export const RESUME_PUBLIC_PDF_PATH = "/resume-linzhi.pdf";
+
 export const RESUME_META = {
   yearsExperience: "7+ 年",
   userScale: "千万级",
-  availability: "在职 · 2～3 周内到岗",
+  availability: "在职，2～3 周内到岗",
   jobIntention: "全栈开发工程师（Web / Node.js / AI 应用方向）",
-  phone: "137-0804-8443",
   email: "amazingzsys@gmail.com",
+  githubUrl: "https://github.com/AmazingZ-sys",
+  githubHandle: "AmazingZ-sys",
   location: "云南昆明",
 } as const;
 
@@ -44,12 +57,35 @@ export const RESUME_EDUCATION: ResumeEducation = {
   location: "晋中",
 };
 
+export const RESUME_OPEN_SOURCE: readonly ResumeOpenSourceContribution[] = [
+  {
+    repo: "OpenByteInc/QuantDinger",
+    repoUrl: "https://github.com/OpenByteInc/QuantDinger",
+    starsLabel: "14k+ Stars",
+    role: "全栈 Bug 修复贡献者（4 个已合并 PR）",
+    summary:
+      "面向开源 AI 量化与 Agent 交易平台（Python 后端 + Vue 前端），独立定位并提交 4 笔附回归测试的缺陷修复 PR，全部合并至主分支。",
+    highlights: [
+      "修复 PostgreSQL 实时持仓复盘 SQL 查询字段不兼容导致持仓与未实现盈亏遗漏（#371）",
+      "为自定义 OpenAI 兼容网关增加 response_format HTTP 400/422 显式降级重试机制（#372）",
+      "透传调用方超时上限至 safe_call_llm，治理 AI 意图分类长尾阻塞（#373）",
+      "修复 Vue 前端 Axios 默认 30s 超时打断 3 分钟 AI 复盘生成请求（QuantDinger-Vue #15）",
+    ],
+    prs: [
+      { label: "PR #371", url: "https://github.com/OpenByteInc/QuantDinger/pull/371" },
+      { label: "PR #372", url: "https://github.com/OpenByteInc/QuantDinger/pull/372" },
+      { label: "PR #373", url: "https://github.com/OpenByteInc/QuantDinger/pull/373" },
+      { label: "Vue #15", url: "https://github.com/OpenByteInc/QuantDinger-Vue/pull/15" },
+    ],
+  },
+] as const;
+
 export const RESUME_STRENGTHS: readonly ResumeStrength[] = [
   {
     index: "01",
-    title: "7 年全栈与多端研发经验",
+    title: "7 年全栈与多端核心交付",
     description:
-      "长期负责千万级用户产品核心链路，具备从需求拆解、接口与数据建模到容器化及 CI/CD 流水线交付的完整工程能力。",
+      "长期负责千万级用户产品核心链路，贯通需求拆解、接口与数据建模、容器化构建及 CI/CD 流水线交付全周期。",
   },
   {
     index: "02",
@@ -61,7 +97,7 @@ export const RESUME_STRENGTHS: readonly ResumeStrength[] = [
     index: "03",
     title: "扎实的 Node.js / Python / SQLite 闭环实战",
     description:
-      "独立研发 Node.js Express 验签微服务、Electron + Node.js/SQLite3 分层桌面后端、Electron + Python（Flask/SocketIO/Gevent）双服务助手，并参与 WonderCV Python 接口与 Node.js PDF 导出服务重构。",
+      "独立研发 Node.js Express 验签微服务、Electron + Node.js/SQLite3 分层桌面后端、Electron + Python（Flask/SocketIO/Gevent）双服务助手，参与 WonderCV Python 接口与 PDF 导出重构，并向高星开源项目 QuantDinger 合并多笔全栈 PR。",
   },
   {
     index: "04",
@@ -77,7 +113,7 @@ export const RESUME_SETTINGS: PublicSettings = {
     "林志（全栈开发工程师 · Web / Node.js / AI 应用方向）的个人作品集与在线简历，涵盖千万级用户 AI 简历平台、多端跨平台架构、Electron 桌面全栈与密码学微服务实践。",
   defaultOgMedia: null,
   contactFormEnabled: true,
-  publicLinks: [],
+  publicLinks: [{ label: "GitHub", url: "https://github.com/AmazingZ-sys" }],
   navigation: [
     { path: "/", label: "首页" },
     { path: "/about", label: "关于" },
@@ -93,15 +129,15 @@ export const RESUME_PROFILE: PublicProfile = {
   displayName: "林志",
   headline: "全栈开发工程师（Web / Node.js / AI 应用方向）",
   bio: [
-    "7 年全栈与多端研发经验，长期负责千万级用户产品核心链路，具备从需求拆解、接口与数据建模到容器化及 CI/CD 流水线交付的完整工程能力。",
-    "深耕 Vue 2/3、React、TypeScript、Next.js / Nuxt.js SSR、Rollup / Vite 及 Node.js / Python 全栈体系；独立主导过 WonderAI 智能体流式解析与 ReAct 客户端工具闭环、RN 至 UniApp 3 + 鸿蒙 NEXT 多端迁移、Electron + SQLite3 桌面端全栈交易平台、比特币密码学验签微服务以及 Electron + Python Sidecar 双服务桌面助手。",
+    "深耕 Vue 2/3、React、TypeScript、Next.js / Nuxt.js SSR、Rollup / Vite 及 Node.js / Python 全栈体系，具备从需求拆解、接口与数据建模到容器化与 CI/CD 流水线交付的完整工程经验。",
+    "独立主导过 WonderAI 智能体流式解析与 ReAct 客户端工具闭环、RN 至 UniApp 3 + 鸿蒙 NEXT 多端迁移、Electron + SQLite3 桌面端全栈交易平台、比特币密码学验签微服务以及 Electron + Python Sidecar 双服务桌面助手，并向 14k+ Stars AI 量化开源项目 OpenByteInc/QuantDinger 合并多笔全栈修复 PR。",
   ].join("\n\n"),
   locationLabel: "云南昆明 · 在职，2～3 周内到岗",
   publicEmail: "amazingzsys@gmail.com",
-  links: [],
+  links: [{ label: "GitHub", url: "https://github.com/AmazingZ-sys" }],
   portrait: null,
   resumePdf: null,
-  updatedAt: "2026-12-04T00:00:00.000Z",
+  updatedAt: "2026-12-07T00:00:00.000Z",
 };
 
 export const RESUME_EXPERIENCES: PublicExperience[] = [
@@ -110,13 +146,13 @@ export const RESUME_EXPERIENCES: PublicExperience[] = [
     organizationName: "北京超职科技有限公司（超级简历 WonderCV）",
     jobTitle: "前端开发工程师（全栈与多端研发） · 北京",
     startDate: "2020-08",
-    endDate: "2026-06",
+    endDate: null,
     sortOrder: 1,
     highlights: [
       "AI 智能体与主站全链路研发：主导 WonderAI 智能体 PC 与移动端流式交互及 ReAct 工具编排；参与管理后台（Flask）与 Agent 工具（Django/DRF）接口开发维护，负责编辑器、SSO 登录、直播 IM 及海外版 HyperCV 交付，推动下载转化率与付费率提升 30%+。",
-      "渲染导出与工程基建：创建 Rollup 组件库与 Nuxt 2 PDF 渲染服务，参与 Node.js Puppeteer 导出服务升级与合并接口重构（导出提速 30%）；维护应用级 Dockerfile、Nginx 站点路由与单测卡口，配合 SEO 优化推动站内访问量提升 30%+。",
+      "渲染导出与工程基建：创建 Rollup 共享组件库与 Nuxt 2 PDF 渲染服务，参与 Node.js Puppeteer 导出服务升级与合并接口重构（导出提速 30%）；维护应用级 Dockerfile、Nginx 站点路由与单测卡口，配合 SEO 优化推动站内访问量提升 30%+。",
       "多端统一迁移与鸿蒙落地：主导移动端 RN → UniApp 3（Vue 3+TS）迁移，统一 iOS、Android、鸿蒙 NEXT 及小程序研发与 CI/CD 打包流程，使打包耗时由 30 分钟+缩短至 10 分钟内、多端维护成本降低 60%。",
-      "桌面端、Web3 与系统级交付：担任 B4fomo 桌面端项目负责人完成 Electron + Node.js + SQLite3 交易系统；独立研发 Ordz Express 验签微服务及微信桌面端 IM 自动回复助手；主导 BitBoy 掌机（售出 2,000 台）产线 NFC/Kotlin 工具链与自动化出包流水线。",
+      "桌面端、Web3 与系统级交付：担任公司孵化业务 B4fomo 桌面端项目负责人完成 Electron + Node.js + SQLite3 交易系统；独立研发 Ordz Express 验签微服务及微信桌面端 IM 自动回复助手；主导 BitBoy 掌机（售出 2,000 台）产线 NFC/Kotlin 工具链与自动化出包流水线。",
     ],
   },
   {
@@ -219,7 +255,7 @@ export const RESUME_PROJECT_CATEGORIES: PublicTaxonomy[] = [
   {
     slug: "ai-fullstack",
     label: "AI 与全栈平台",
-    description: "AI Agent 流式编排、SSR/PDF 渲染导出、B 端招聘工作台与数据可视化平台",
+    description: "AI Agent 流式编排、SSR/PDF 单一事实源渲染导出与 B 端实时协作工作台",
     scope: "project",
   },
   {
@@ -246,6 +282,12 @@ export const RESUME_PROJECT_CATEGORIES: PublicTaxonomy[] = [
     description: "密码学验签微服务、多钱包鉴权、实时行情分析与掌机产线工具链",
     scope: "project",
   },
+  {
+    slug: "web-visualization",
+    label: "Web 平台与可视化",
+    description: "物联网监测大屏、地理空间定位可视化与多分辨率响应式 Web 应用",
+    scope: "project",
+  },
 ];
 
 export const RESUME_PROJECT_DETAILS: PublicProjectDetail[] = [
@@ -255,7 +297,7 @@ export const RESUME_PROJECT_DETAILS: PublicProjectDetail[] = [
     summary:
       "服务千万级用户的 AI 简历平台（含国内主站、海外版 HyperCV、HR 端及多端生态），覆盖 WonderAI 流式对话改写、可视化排版、单一事实源 PDF 导出及高转化商业化链路。",
     role: "核心全栈与多端研发",
-    period: "2020.08 — 2026.06",
+    period: "2020.08 — 至今",
     stack: [
       "Vue 2/3",
       "React",
@@ -322,7 +364,7 @@ export const RESUME_PROJECT_DETAILS: PublicProjectDetail[] = [
     summary:
       "覆盖 Android、iOS、鸿蒙 NEXT、多平台小程序与移动 H5 的统一移动研发体系，主导从 React Native 向 UniApp 3（Vue 3 + TS）架构迁移，并落地原生流式请求插件、Apple IAP 内购与鸿蒙 UTS 商业化能力。",
     role: "移动端多端架构与核心研发",
-    period: "2020.08 — 2026.06",
+    period: "2020.08 — 至今",
     stack: [
       "UniApp 3",
       "Vue 3.5",
@@ -689,7 +731,7 @@ export const RESUME_PROJECT_DETAILS: PublicProjectDetail[] = [
     summary:
       "覆盖超级简历 B 端 HR 招聘端、招聘直播间实时聊天、B/C 端网易云信 IM、搜简历小程序以及全站跨端统一 SSO 登录中心的综合业务体系。",
     role: "核心前端开发工程师",
-    period: "2020.09 — 2026.05",
+    period: "2020.09 — 至今",
     stack: [
       "Vue 2",
       "Vuex",
@@ -804,7 +846,7 @@ export const RESUME_PROJECT_DETAILS: PublicProjectDetail[] = [
     stack: ["Vue.js", "Element UI", "ECharts", "高德地图 API", "Bootstrap", "jQuery", "响应式布局"],
     featured: false,
     cover: null,
-    categories: [RESUME_PROJECT_CATEGORIES[0]!],
+    categories: [RESUME_PROJECT_CATEGORIES[5]!],
     tags: [
       { slug: "echarts", label: "数据大屏", description: null, scope: "project" },
       { slug: "amap", label: "高德地图", description: null, scope: "project" },
@@ -842,33 +884,52 @@ export const RESUME_PROJECT_DETAILS: PublicProjectDetail[] = [
   },
 ];
 
-export const RESUME_PROJECTS: PublicProjectListItem[] = RESUME_PROJECT_DETAILS.map(
-  ({
-    slug,
-    title,
-    summary,
-    role,
-    period,
-    stack,
-    featured,
-    cover,
-    categories,
-    tags,
-    publishedAt,
-  }) => ({
-    slug,
-    title,
-    summary,
-    role,
-    period,
-    stack,
-    featured,
-    cover,
-    categories,
-    tags,
-    publishedAt,
-  }),
-);
+const RESUME_PROJECT_ORDER: readonly string[] = [
+  "wondercv-ai-platform",
+  "b4fomo-desktop-nft",
+  "ordz-bitboy-web3",
+  "wechat-im-copilot",
+  "wondercv-mobile-app",
+  "ordz-rush-game",
+  "b4fomo-web-analytics",
+  "wondercv-hr-im-workspace",
+  "bitboy-auto-android-bridge",
+  "hefu-smart-construction",
+];
+
+export const RESUME_PROJECTS: PublicProjectListItem[] = [...RESUME_PROJECT_DETAILS]
+  .sort((a, b) => {
+    const ia = RESUME_PROJECT_ORDER.indexOf(a.slug);
+    const ib = RESUME_PROJECT_ORDER.indexOf(b.slug);
+    return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+  })
+  .map(
+    ({
+      slug,
+      title,
+      summary,
+      role,
+      period,
+      stack,
+      featured,
+      cover,
+      categories,
+      tags,
+      publishedAt,
+    }) => ({
+      slug,
+      title,
+      summary,
+      role,
+      period,
+      stack,
+      featured,
+      cover,
+      categories,
+      tags,
+      publishedAt,
+    }),
+  );
 
 export const RESUME_POST_CATEGORIES: PublicTaxonomy[] = [
   {

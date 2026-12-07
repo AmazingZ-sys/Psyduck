@@ -162,10 +162,26 @@ export function selectShowcaseProjects(
   return [p0, p1, p2];
 }
 
+const SHORT_PROJECT_LABELS: Record<string, string> = {
+  "wondercv-ai-platform": "WonderCV AI",
+  "wondercv-mobile-app": "WonderCV 多端",
+  "b4fomo-desktop-nft": "B4fomo 桌面端",
+  "ordz-bitboy-web3": "Ordz / BitBoy",
+  "wechat-im-copilot": "微信 IM 助手",
+  "ordz-rush-game": "Ordz Rush",
+  "b4fomo-web-analytics": "B4fomo 行情端",
+  "wondercv-hr-im-workspace": "HR 招聘与 IM",
+  "bitboy-auto-android-bridge": "BitBoy Auto",
+  "hefu-smart-construction": "荷福智筑大屏",
+};
+
 function shortProjectLabel(project: PublicProjectListItem | null, fallback: string): string {
   if (!project) return fallback;
-  const trimmed = project.title.split(/[—–-]/)[0]?.trim() || project.title;
-  return trimmed.length > 14 ? `${trimmed.slice(0, 14)}…` : trimmed;
+  if (SHORT_PROJECT_LABELS[project.slug]) {
+    return SHORT_PROJECT_LABELS[project.slug]!;
+  }
+  const trimmed = project.title.split(/[—–（(-]/)[0]?.trim() || project.title;
+  return trimmed.length > 12 ? `${trimmed.slice(0, 12)}…` : trimmed;
 }
 
 export function buildShowcaseSlides(

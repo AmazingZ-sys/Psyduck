@@ -1931,6 +1931,7 @@ export async function listPublicProjects(
     .where(whereClause)
     .orderBy(
       desc(contentRevisions.isFeatured),
+      asc(contentRevisions.sortOrder),
       desc(contentEntries.firstPublishedAt),
       desc(contentEntries.id),
     )

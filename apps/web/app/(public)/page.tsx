@@ -7,6 +7,7 @@ import {
   Briefcase,
   Code2,
   FileText,
+  GitPullRequest,
   GraduationCap,
   MapPin,
   Sparkles,
@@ -39,9 +40,11 @@ import { DeviceStoryOrchestrator } from "@/features/public/three/DeviceStoryOrch
 import {
   RESUME_EDUCATION,
   RESUME_META,
+  RESUME_OPEN_SOURCE,
   RESUME_STRENGTHS,
 } from "@/features/public/data/resume-content";
 import {
+  DEFAULT_SITE_OG_IMAGE,
   FALLBACK_BRAND,
   formatExperiencePeriod,
   mergePublicLinks,
@@ -69,7 +72,7 @@ export async function generateMetadata(): Promise<Metadata> {
     path: "/",
     siteUrl: getTrustedSiteUrl(),
     indexable: isSiteEffectivelyIndexable(settings),
-    ogImage: settings?.defaultOgMedia ?? profile?.portrait ?? null,
+    ogImage: settings?.defaultOgMedia ?? profile?.portrait ?? DEFAULT_SITE_OG_IMAGE,
   });
 }
 
@@ -150,7 +153,7 @@ export default async function HomePage() {
               {profile?.locationLabel ? (
                 <span className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
                   <MapPin className="h-3.5 w-3.5 text-primary" />
-                  <span>{profile.locationLabel}</span>
+                  <span>{isResumeOwner ? RESUME_META.location : profile.locationLabel}</span>
                 </span>
               ) : null}
             </div>
@@ -161,7 +164,7 @@ export default async function HomePage() {
               </h1>
               <p
                 data-hero-item
-                className="max-w-3xl text-xl font-medium tracking-tight text-foreground/90 sm:text-2xl lg:text-3xl"
+                className="max-w-3xl text-balance text-xl font-medium tracking-tight text-foreground/90 sm:text-2xl lg:text-3xl"
               >
                 {headline}
               </p>
@@ -350,7 +353,15 @@ export default async function HomePage() {
           {skillGroups.length > 0 ? (
             <GsapCardStagger className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {skillGroups.map(([groupName, groupSkills], idx) => (
-                <div key={groupName} data-gsap-card>
+                <div
+                  key={groupName}
+                  data-gsap-card
+                  className={
+                    skillGroups.length === 5 && idx === 4
+                      ? "md:col-span-2 lg:col-span-2"
+                      : undefined
+                  }
+                >
                   <SpotlightCard className="flex h-full flex-col justify-between rounded-3xl p-6 sm:p-7">
                     <div className="relative z-10 space-y-5">
                       <div className="flex items-center justify-between">
@@ -468,10 +479,54 @@ export default async function HomePage() {
           </div>
         )}
         {isResumeOwner ? (
-          <div className="mt-6">
-            <SpotlightCard className="rounded-3xl p-6 sm:p-8">
-              <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="space-y-1">
+          <div className="mt-6 grid gap-5 lg:grid-cols-12">
+            {RESUME_OPEN_SOURCE.map((item) => (
+              <div key={item.repo} className="lg:col-span-7">
+                <SpotlightCard className="h-full rounded-3xl p-6 sm:p-7">
+                  <div className="relative z-10 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="inline-flex items-center gap-2 font-mono text-xs text-primary">
+                        <GitPullRequest className="h-4 w-4" />
+                        <span>开源贡献 · OPEN SOURCE</span>
+                      </p>
+                      <span className="rounded-full bg-primary/15 px-2.5 py-0.5 font-mono text-[11px] font-medium text-primary">
+                        {item.starsLabel}
+                      </span>
+                    </div>
+                    <h3 className="text-lg font-semibold text-foreground">
+                      <a
+                        href={item.repoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 hover:text-primary"
+                      >
+                        <span>{item.repo}</span>
+                        <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
+                      </a>
+                    </h3>
+                    <p className="text-sm leading-relaxed text-muted-foreground">{item.summary}</p>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {item.prs.map((pr) => (
+                        <a
+                          key={pr.url}
+                          href={pr.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 py-0.5 font-mono text-[11px] text-primary hover:border-primary/50"
+                        >
+                          <span>{pr.label}</span>
+                          <ArrowUpRight className="h-3 w-3" />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                </SpotlightCard>
+              </div>
+            ))}
+
+            <div className="lg:col-span-5">
+              <SpotlightCard className="flex h-full flex-col justify-between rounded-3xl p-6 sm:p-7">
+                <div className="relative z-10 space-y-1.5">
                   <p className="inline-flex items-center gap-2 font-mono text-xs text-primary">
                     <GraduationCap className="h-4 w-4" />
                     <span>教育经历 · EDUCATION</span>
@@ -483,11 +538,11 @@ export default async function HomePage() {
                     {RESUME_EDUCATION.degree} · {RESUME_EDUCATION.location}
                   </p>
                 </div>
-                <span className="font-mono text-xs text-muted-foreground">
+                <span className="relative z-10 mt-4 font-mono text-xs text-muted-foreground">
                   {RESUME_EDUCATION.period}
                 </span>
-              </div>
-            </SpotlightCard>
+              </SpotlightCard>
+            </div>
           </div>
         ) : null}
       </section>
@@ -515,8 +570,16 @@ export default async function HomePage() {
           <div className="mt-12">
             {postsResult.data.length > 0 ? (
               <GsapCardStagger className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {postsResult.data.map((post) => (
-                  <div key={post.slug} data-gsap-card>
+                {postsResult.data.map((post, idx) => (
+                  <div
+                    key={post.slug}
+                    data-gsap-card
+                    className={
+                      postsResult.data.length === 3 && idx === 2
+                        ? "md:col-span-2 lg:col-span-1"
+                        : undefined
+                    }
+                  >
                     <PostShowcaseCard post={post} />
                   </div>
                 ))}

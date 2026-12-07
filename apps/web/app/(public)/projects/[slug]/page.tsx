@@ -38,7 +38,11 @@ import {
   SectionHeader,
 } from "@/features/public/components/PublicPrimitives";
 import { PublicTipTapRenderer } from "@/features/public/components/PublicTipTapRenderer";
-import { formatIsoDate, isDirectVideoUrl, resolveSiteName } from "@/features/public/lib/format";
+import {
+  DEFAULT_SITE_OG_IMAGE,
+  isDirectVideoUrl,
+  resolveSiteName,
+} from "@/features/public/lib/format";
 
 export const revalidate = 300;
 
@@ -77,7 +81,8 @@ export async function generateMetadata({ params }: ProjectDetailPageProps): Prom
     siteUrl: getTrustedSiteUrl(),
     indexable: canIndex,
     follow: true,
-    ogImage: project.seo.ogImage ?? project.cover ?? settings?.defaultOgMedia ?? null,
+    ogImage:
+      project.seo.ogImage ?? project.cover ?? settings?.defaultOgMedia ?? DEFAULT_SITE_OG_IMAGE,
   });
 }
 
@@ -192,10 +197,10 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
                 </div>
                 <div className="space-y-1">
                   <p className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
-                    发布 / 更新
+                    所属领域
                   </p>
-                  <p className="font-mono text-sm text-foreground">
-                    <time dateTime={project.publishedAt}>{formatIsoDate(project.publishedAt)}</time>
+                  <p className="text-sm font-medium text-foreground">
+                    {project.categories.map((cat) => cat.label).join(" · ") || "全栈工程"}
                   </p>
                 </div>
                 <div className="space-y-1">

@@ -6,6 +6,7 @@ import {
   Briefcase,
   Code2,
   FileText,
+  GitPullRequest,
   GraduationCap,
   Mail,
   MapPin,
@@ -33,8 +34,14 @@ import {
   ProjectShowcaseCard,
   SectionHeader,
 } from "@/features/public/components/PublicPrimitives";
-import { RESUME_EDUCATION, RESUME_STRENGTHS } from "@/features/public/data/resume-content";
 import {
+  RESUME_EDUCATION,
+  RESUME_META,
+  RESUME_OPEN_SOURCE,
+  RESUME_STRENGTHS,
+} from "@/features/public/data/resume-content";
+import {
+  DEFAULT_SITE_OG_IMAGE,
   FALLBACK_BRAND,
   formatExperiencePeriod,
   getInitials,
@@ -65,7 +72,7 @@ export async function generateMetadata(): Promise<Metadata> {
     siteUrl: getTrustedSiteUrl(),
     indexable: isSiteEffectivelyIndexable(settings),
     ogType: "profile",
-    ogImage: profile?.portrait ?? settings?.defaultOgMedia ?? null,
+    ogImage: profile?.portrait ?? settings?.defaultOgMedia ?? DEFAULT_SITE_OG_IMAGE,
   });
 }
 
@@ -183,11 +190,50 @@ export default async function AboutPage() {
                   ) : (
                     <div
                       aria-hidden="true"
-                      className="flex aspect-[4/3] items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)]"
+                      className="relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[#0c1118] p-5 text-white"
                     >
-                      <span className="font-mono text-4xl font-semibold tracking-tight text-primary">
-                        {getInitials(displayName)}
-                      </span>
+                      <div
+                        className="pointer-events-none absolute inset-0 opacity-85"
+                        style={{
+                          backgroundImage:
+                            "radial-gradient(circle at 20% 20%, rgba(83, 231, 195, 0.22), transparent 55%), radial-gradient(circle at 85% 85%, rgba(96, 152, 255, 0.18), transparent 55%)",
+                        }}
+                      />
+                      <div
+                        className="pointer-events-none absolute inset-0 opacity-30"
+                        style={{
+                          backgroundImage:
+                            "linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)",
+                          backgroundSize: "24px 24px",
+                        }}
+                      />
+                      <div className="relative z-10 space-y-4">
+                        <div className="flex items-center justify-between">
+                          <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#53e7c3]/40 bg-[#53e7c3]/12 font-mono text-base font-semibold tracking-tight text-[#53e7c3]">
+                            {getInitials(displayName)}
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-1 font-mono text-[10px] text-[#53e7c3]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#53e7c3]" />
+                            <span>FULL-STACK · AI</span>
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 border-t border-white/10 pt-3.5 text-center">
+                          <div className="rounded-xl bg-white/[0.04] px-2 py-2">
+                            <p className="font-mono text-sm font-semibold text-white">
+                              {RESUME_META.yearsExperience}
+                            </p>
+                            <p className="mt-0.5 text-[10px] text-white/60">工程经验</p>
+                          </div>
+                          <div className="rounded-xl bg-white/[0.04] px-2 py-2">
+                            <p className="font-mono text-sm font-semibold text-white">10M+</p>
+                            <p className="mt-0.5 text-[10px] text-white/60">服务用户</p>
+                          </div>
+                          <div className="rounded-xl bg-white/[0.04] px-2 py-2">
+                            <p className="font-mono text-sm font-semibold text-[#53e7c3]">4 PRs</p>
+                            <p className="mt-0.5 text-[10px] text-white/60">14k★ 合并</p>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   )}
 
@@ -277,26 +323,75 @@ export default async function AboutPage() {
               ))}
             </GsapCardStagger>
 
-            <div className="mt-6">
-              <SpotlightCard className="rounded-3xl p-6 sm:p-8">
-                <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="space-y-1">
+            <div className="mt-6 grid gap-5 lg:grid-cols-12">
+              {RESUME_OPEN_SOURCE.map((item) => (
+                <div key={item.repo} className="lg:col-span-7">
+                  <SpotlightCard className="h-full rounded-3xl p-6 sm:p-7">
+                    <div className="relative z-10 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="inline-flex items-center gap-2 font-mono text-xs text-primary">
+                          <GitPullRequest className="h-4 w-4" />
+                          <span>OPEN SOURCE · 开源贡献</span>
+                        </p>
+                        <span className="rounded-full bg-primary/15 px-2.5 py-0.5 font-mono text-[11px] font-medium text-primary">
+                          {item.starsLabel}
+                        </span>
+                      </div>
+                      <h3 className="text-lg font-semibold text-foreground">
+                        <a
+                          href={item.repoUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 hover:text-primary"
+                        >
+                          <span>{item.repo}</span>
+                          <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
+                        </a>
+                      </h3>
+                      <p className="text-sm leading-relaxed text-muted-foreground">
+                        {item.summary}
+                      </p>
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {item.prs.map((pr) => (
+                          <a
+                            key={pr.url}
+                            href={pr.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1 font-mono text-[11px] text-primary transition-colors hover:border-primary/50"
+                          >
+                            <span>{pr.label}</span>
+                            <ArrowUpRight className="h-3 w-3" />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  </SpotlightCard>
+                </div>
+              ))}
+
+              <div className="lg:col-span-5">
+                <SpotlightCard className="flex h-full flex-col justify-between rounded-3xl p-6 sm:p-7">
+                  <div className="relative z-10 space-y-2">
                     <p className="inline-flex items-center gap-2 font-mono text-xs text-primary">
                       <GraduationCap className="h-4 w-4" />
                       <span>EDUCATION · 教育经历</span>
                     </p>
                     <h3 className="text-lg font-semibold text-foreground">
-                      {RESUME_EDUCATION.school} ｜ {RESUME_EDUCATION.major}
+                      {RESUME_EDUCATION.school}
                     </h3>
+                    <p className="text-sm font-medium text-foreground/85">
+                      {RESUME_EDUCATION.major}
+                    </p>
                     <p className="text-sm text-muted-foreground">
                       {RESUME_EDUCATION.degree} · {RESUME_EDUCATION.location}
                     </p>
                   </div>
-                  <span className="font-mono text-xs text-muted-foreground">
+                  <p className="relative z-10 mt-4 font-mono text-xs text-muted-foreground">
                     {RESUME_EDUCATION.period}
-                  </span>
-                </div>
-              </SpotlightCard>
+                  </p>
+                </SpotlightCard>
+              </div>
             </div>
           </div>
         </section>
@@ -381,8 +476,16 @@ export default async function AboutPage() {
 
           {skillGroups.length > 0 ? (
             <GsapCardStagger className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {skillGroups.map(([groupName, groupSkills]) => (
-                <div key={groupName} data-gsap-card>
+              {skillGroups.map(([groupName, groupSkills], idx) => (
+                <div
+                  key={groupName}
+                  data-gsap-card
+                  className={
+                    skillGroups.length === 5 && idx === 4
+                      ? "md:col-span-2 lg:col-span-2"
+                      : undefined
+                  }
+                >
                   <SpotlightCard className="h-full rounded-3xl p-6">
                     <div className="relative z-10 space-y-4">
                       <div className="flex items-center gap-2.5">

@@ -18,7 +18,12 @@ import {
   PaginationNav,
   ProjectShowcaseCard,
 } from "@/features/public/components/PublicPrimitives";
-import { parsePositivePage, parseSingleQuery, resolveSiteName } from "@/features/public/lib/format";
+import {
+  DEFAULT_SITE_OG_IMAGE,
+  parsePositivePage,
+  parseSingleQuery,
+  resolveSiteName,
+} from "@/features/public/lib/format";
 
 export const revalidate = 300;
 
@@ -77,7 +82,7 @@ export async function generateMetadata({ searchParams }: ProjectsPageProps): Pro
     // Per docs/SEO-GEO.md: filtered category/featured lists use noindex, follow
     indexable: hasFilter ? false : isSiteEffectivelyIndexable(settings),
     follow: true,
-    ogImage: settings?.defaultOgMedia ?? null,
+    ogImage: settings?.defaultOgMedia ?? DEFAULT_SITE_OG_IMAGE,
   });
 }
 

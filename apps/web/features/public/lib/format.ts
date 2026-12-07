@@ -14,6 +14,13 @@ export const DEFAULT_NAVIGATION: NavItem[] = [
   { path: "/contact", label: "联系" },
 ];
 
+export const DEFAULT_SITE_OG_IMAGE = {
+  url: "/og-cover.png",
+  width: 1200,
+  height: 630,
+  alt: "林志 · 全栈开发工程师（Web / Node.js / AI 应用方向）",
+} as const;
+
 export const FALLBACK_BRAND = {
   siteName: "林志 · Full-Stack",
   siteDescription:

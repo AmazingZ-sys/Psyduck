@@ -153,7 +153,7 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
           "林志（全栈开发工程师 · Web / Node.js / AI 应用方向）的个人作品集与在线简历，涵盖千万级用户 AI 简历平台、多端跨平台架构、Electron 桌面全栈与密码学微服务实践。",
         defaultOgMediaId: null,
         contactFormEnabled: true,
-        publicLinks: [],
+        publicLinks: [{ label: "GitHub", url: "https://github.com/AmazingZ-sys" }],
         navigation: [
           { path: "/", label: "首页" },
           { path: "/about", label: "关于" },
@@ -176,12 +176,12 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
         displayName: "林志",
         headline: "全栈开发工程师（Web / Node.js / AI 应用方向）",
         bio: [
-          "7 年全栈与多端研发经验，长期负责千万级用户产品核心链路，具备从需求拆解、接口与数据建模到容器化及 CI/CD 流水线交付的完整工程能力。",
-          "深耕 Vue 2/3、React、TypeScript、Next.js / Nuxt.js SSR、Rollup / Vite 及 Node.js / Python 全栈体系；独立主导过 WonderAI 智能体流式解析与 ReAct 客户端工具闭环、RN 至 UniApp 3 + 鸿蒙 NEXT 多端迁移、Electron + SQLite3 桌面端全栈交易平台、比特币密码学验签微服务以及 Electron + Python Sidecar 双服务桌面助手。",
+          "深耕 Vue 2/3、React、TypeScript、Next.js / Nuxt.js SSR、Rollup / Vite 及 Node.js / Python 全栈体系，具备从需求拆解、接口与数据建模到容器化与 CI/CD 流水线交付的完整工程经验。",
+          "独立主导过 WonderAI 智能体流式解析与 ReAct 客户端工具闭环、RN 至 UniApp 3 + 鸿蒙 NEXT 多端迁移、Electron + SQLite3 桌面端全栈交易平台、比特币密码学验签微服务以及 Electron + Python Sidecar 双服务桌面助手，并向 14k+ Stars AI 量化开源项目 OpenByteInc/QuantDinger 合并多笔全栈修复 PR。",
         ].join("\n\n"),
         locationLabel: "云南昆明 · 在职，2～3 周内到岗",
         publicEmail: "amazingzsys@gmail.com",
-        links: [],
+        links: [{ label: "GitHub", url: "https://github.com/AmazingZ-sys" }],
       },
     });
     upserted += 1;
@@ -193,7 +193,7 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
       title: "AI 与全栈平台",
       payload: {
         label: "AI 与全栈平台",
-        description: "AI Agent 流式编排、SSR/PDF 渲染导出、B 端招聘工作台与数据可视化平台",
+        description: "AI Agent 流式编排、SSR/PDF 单一事实源渲染导出与 B 端实时协作工作台",
       },
       sortOrder: 1,
     });
@@ -241,7 +241,18 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
       },
       sortOrder: 5,
     });
-    upserted += 5;
+    const catWebViz = await upsertPublishedEntry(tx, {
+      kind: "category",
+      scope: "project",
+      slug: "web-visualization",
+      title: "Web 平台与可视化",
+      payload: {
+        label: "Web 平台与可视化",
+        description: "物联网监测大屏、地理空间定位可视化与多分辨率响应式 Web 应用",
+      },
+      sortOrder: 6,
+    });
+    upserted += 6;
 
     const postCatAi = await upsertPublishedEntry(tx, {
       kind: "category",
@@ -334,13 +345,13 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
         organizationName: "北京超职科技有限公司（超级简历 WonderCV）",
         jobTitle: "前端开发工程师（全栈与多端研发） · 北京",
         startDate: "2020-08",
-        endDate: "2026-06",
+        endDate: null,
         sortOrder: 1,
         highlights: [
           "AI 智能体与主站全链路研发：主导 WonderAI 智能体 PC 与移动端流式交互及 ReAct 工具编排；参与管理后台（Flask）与 Agent 工具（Django/DRF）接口开发维护，负责编辑器、SSO 登录、直播 IM 及海外版 HyperCV 交付，推动下载转化率与付费率提升 30%+。",
-          "渲染导出与工程基建：创建 Rollup 组件库与 Nuxt 2 PDF 渲染服务，参与 Node.js Puppeteer 导出服务升级与合并接口重构（导出提速 30%）；维护应用级 Dockerfile、Nginx 站点路由与单测卡口，配合 SEO 优化推动站内访问量提升 30%+。",
+          "渲染导出与工程基建：创建 Rollup 共享组件库与 Nuxt 2 PDF 渲染服务，参与 Node.js Puppeteer 导出服务升级与合并接口重构（导出提速 30%）；维护应用级 Dockerfile、Nginx 站点路由与单测卡口，配合 SEO 优化推动站内访问量提升 30%+。",
           "多端统一迁移与鸿蒙落地：主导移动端 RN → UniApp 3（Vue 3+TS）迁移，统一 iOS、Android、鸿蒙 NEXT 及小程序研发与 CI/CD 打包流程，使打包耗时由 30 分钟+缩短至 10 分钟内、多端维护成本降低 60%。",
-          "桌面端、Web3 与系统级交付：担任 B4fomo 桌面端项目负责人完成 Electron + Node.js + SQLite3 交易系统；独立研发 Ordz Express 验签微服务及微信桌面端 IM 自动回复助手；主导 BitBoy 掌机（售出 2,000 台）产线 NFC/Kotlin 工具链与自动化出包流水线。",
+          "桌面端、Web3 与系统级交付：担任公司孵化业务 B4fomo 桌面端项目负责人完成 Electron + Node.js + SQLite3 交易系统；独立研发 Ordz Express 验签微服务及微信桌面端 IM 自动回复助手；主导 BitBoy 掌机（售出 2,000 台）产线 NFC/Kotlin 工具链与自动化出包流水线。",
         ],
       },
       {
@@ -497,7 +508,7 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
         taxonomyEntryIds: [catAiFullstack],
         payload: {
           role: "核心全栈与多端研发",
-          period: "2020.08 — 2026.06",
+          period: "2020.08 — 至今",
           stack: [
             "Vue 2/3",
             "React",
@@ -514,8 +525,8 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
           context:
             "超级简历 WonderCV 面向千万级校招、社招与留学求职者及海外 HyperCV 市场，同时维护 PC 编辑器、SEO SSR 门户、海外版 Next.js 站点及服务端无头 PDF 导出集群。",
           responsibilities: [
-            "WonderAI 流式引擎与 ReAct 工具闭环：基于原生 fetch + ReadableStream 设计断行缓冲 SSE 解析器及跨分片状态机（createMarkerStreamTransformer），实现客户端串行工具队列联动 CVReader/CVEditor 同步画布并回传二段 SSE 续写，配套 10+ 种生成式 UI 卡片及 OSS STS 附件解析。",
-            "编辑与 PDF 导出“单一事实源”重构：创建 Rollup 共享组件库（cv-frontend-ui）与 Nuxt 2 PDF 渲染服务消除排版分叉；完成 cv-pdf-converter Puppeteer 10→21 升级、setRequestInterception 白名单 Referer 修复防盗链，并重构 /pdf/v1/combine-cv 合并导出及 CentOS OpenJDK 8 环境（导出提速 30%）。",
+            "WonderAI 流式引擎与 ReAct 工具闭环：基于原生 fetch + ReadableStream 设计断行缓冲 SSE 解析器及跨分片状态机，实现客户端串行工具队列联动简历读写工具同步画布并回传二段 SSE 续写，配套 10+ 种生成式 UI 卡片及 OSS STS 附件解析。",
+            "编辑与 PDF 导出“单一事实源”重构：创建 Rollup 共享简历组件库与 Nuxt 2 PDF 渲染服务消除排版分叉；完成导出服务 Puppeteer 10→21 升级、请求拦截白名单 Referer 修复防盗链，并重构双语合并导出接口及 CentOS OpenJDK 8 容器环境（导出提速 30%）。",
             "Python 后台与 AI 工具接口开发：参与管理后台（Flask + SQLAlchemy）及 AI 服务（Django + DRF）接口开发，实现反馈工单通知、智能客服 FAQ 排序刷新及 WonderAI 简历读写落库校验。",
             "HyperCV 安全导出与容器化：Next.js getServerSideProps 内联样式渲染、浏览器 Web Crypto API（AES-CBC）密文解密与离屏 iframe 防爬导出，独立编写 Node 18 Alpine + OSS 同步 Dockerfile。",
           ],
@@ -544,12 +555,12 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
         title: "超级简历移动端多端应用（Android / iOS / 鸿蒙 NEXT / 小程序）",
         summary:
           "覆盖 Android、iOS、鸿蒙 NEXT、多平台小程序与移动 H5 的统一移动研发体系，主导从 React Native 向 UniApp 3（Vue 3 + TS）架构迁移，并落地原生流式请求插件、Apple IAP 内购与鸿蒙 UTS 商业化能力。",
-        sortOrder: 2,
+        sortOrder: 5,
         isFeatured: true,
         taxonomyEntryIds: [catMobile],
         payload: {
           role: "移动端多端架构与核心研发",
-          period: "2020.08 — 2026.06",
+          period: "2020.08 — 至今",
           stack: [
             "UniApp 3",
             "Vue 3.5",
@@ -565,10 +576,10 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
           context:
             "将超级简历历史 React Native 0.62 双端 App 与 10 个独立平台小程序收敛至 UniApp 3 + Vue 3 + TypeScript 单一工程，统一覆盖 Android、iOS、鸿蒙 NEXT 与多平台小程序。",
           responsibilities: [
-            "主导 RN 0.62 → UniApp 3（Vue 3.5 + TS 5.8 + Vite 5 + Pinia）多端迁移，延续 com.wondercv 包名演进至 v4.3.3 并新增鸿蒙 NEXT 应用（com.hmy.wondercv）。",
-            "集成 Android（HttpURLConnection）与 iOS（NSURLSessionDataDelegate / DCUniModule）原生流式插件 StreamRequestModule，配合小程序与鸿蒙手写 1–4 字节 UTF-8 解码器实现四端一致的 WonderAI 流式对话与 ReAct 工具调用。",
+            "主导 RN 0.62 → UniApp 3（Vue 3.5 + TS 5.8 + Vite 5 + Pinia）多端迁移，延续主包演进至 v4.3.3 并完成纯血鸿蒙 NEXT 应用落地。",
+            "集成 Android（HttpURLConnection）与 iOS（NSURLSessionDataDelegate / DCUniModule）原生流式请求插件，配合小程序与鸿蒙手写 1–4 字节 UTF-8 解码器实现四端一致的 WonderAI 流式对话与 ReAct 工具调用。",
             "独立封装 iOS Apple StoreKit IAP（25 SKU 及掉单恢复）、iOS AdServices/IDFA 与 Android OAID 归因、鸿蒙 ArkTS/UTS 微信/华为账号一键登录插件，并沉淀 Android Gradle / Xcode Archive / DevEco Studio 三端离线打包流程。",
-            "自研兼容 RN 与 UniApp 的双向 WebView JSBridge（landing-page-bridge.js），打通扫码登录、扫码进群、群聊分享与 H5 唤端跳链。",
+            "自研兼容 RN 与 UniApp 的双向 WebView JSBridge，打通扫码登录、扫码进群、群聊分享与 H5 唤端跳链。",
           ],
           architecture:
             "以 UniApp 3 + Vue 3.5 + TypeScript 为统一业务核心层，向下通过条件编译对接 Android/iOS 原生流式插件、StoreKit IAP、鸿蒙 NEXT ArkTS/UTS 插件及多平台小程序分包，并通过双向 JSBridge 与移动端 H5 互通。",
@@ -592,7 +603,7 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
         title: "Ordz Rush — Phaser 3 横版动作闯关小游戏（Web3 / 掌机手柄）",
         summary:
           "面向比特币 Ordinals 链游社区与 BitBoy 硬件掌机独立主导开发的复古像素横版平台跳跃小游戏，支持 22 个字符矩阵关卡、HTML5 Gamepad 实体手柄操控、RN WebView 积分回传及单关 CLI 打包。",
-        sortOrder: 3,
+        sortOrder: 6,
         isFeatured: true,
         taxonomyEntryIds: [catGames],
         payload: {
@@ -635,8 +646,8 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
         slug: "b4fomo-desktop-nft",
         title: "B4fomo 桌面端 NFT 自动化交易与资产管理平台",
         summary:
-          "担任项目负责人交付的跨平台桌面全栈工具，支持多市场实时扫货、自动挂单、定时批量 Mint、巨鲸跟单与多钱包自动化调度。",
-        sortOrder: 4,
+          "公司孵化的 Web3 跨平台桌面全栈交易工具，由本人担任项目负责人交付，支持多市场实时扫货、自动挂单、定时批量 Mint、巨鲸跟单与多钱包自动化调度。",
+        sortOrder: 2,
         isFeatured: true,
         taxonomyEntryIds: [catDesktop],
         payload: {
@@ -681,8 +692,8 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
         slug: "ordz-bitboy-web3",
         title: "Ordz Games / BitBoy 生态平台与密码学验签服务",
         summary:
-          "比特币 Ordinals 游戏社区及自研 Android Web3 掌机（BitBoy One，售出 2,000 台）全链路平台，涵盖独立 Express 密码学验签微服务、18 域运营后台、RetroArch 定制移植与产线 NFC/Kotlin 工具链。",
-        sortOrder: 5,
+          "公司拓展的比特币 Ordinals 游戏社区及自研 Android Web3 掌机（BitBoy One，售出 2,000 台）全链路平台，涵盖独立 Express 密码学验签微服务、18 域运营后台、RetroArch 定制移植与产线 NFC/Kotlin 工具链。",
+        sortOrder: 3,
         isFeatured: true,
         taxonomyEntryIds: [catWeb3],
         payload: {
@@ -733,7 +744,7 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
         title: "微信桌面端 IM 实时消息与指令自动回复助手",
         summary:
           "公司立项调研并独立研发的 Windows 桌面侧边栏助手，采用 Electron 与 Python（Flask/SocketIO/Gevent）双服务 Sidecar 架构，实现实时监听、增量同步及指令自动回复。",
-        sortOrder: 6,
+        sortOrder: 4,
         isFeatured: true,
         taxonomyEntryIds: [catDesktop],
         payload: {
@@ -823,7 +834,7 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
         taxonomyEntryIds: [catAiFullstack],
         payload: {
           role: "核心前端开发工程师",
-          period: "2020.09 — 2026.05",
+          period: "2020.09 — 至今",
           stack: [
             "Vue 2",
             "Vuex",
@@ -898,7 +909,7 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
           "面向施工现场安全管理的 Web 监测大屏与移动端平台，围绕深基坑、高支模、塔吊等关键传感器数据实现地图定位、实时图表分析与多级风险告警推送。",
         sortOrder: 10,
         isFeatured: false,
-        taxonomyEntryIds: [catAiFullstack],
+        taxonomyEntryIds: [catWebViz],
         payload: {
           role: "Web 前端开发工程师",
           period: "2019.03 — 2020.06",

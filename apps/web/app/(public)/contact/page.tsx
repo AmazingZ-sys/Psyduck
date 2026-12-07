@@ -11,7 +11,11 @@ import { ContactForm } from "@/features/public/components/ContactForm";
 import { JsonLdScript } from "@/features/public/components/JsonLdScript";
 import { CopyTextButton, SpotlightCard } from "@/features/public/components/MotionPrimitives";
 import { BreadcrumbNav } from "@/features/public/components/PublicPrimitives";
-import { mergePublicLinks, resolveSiteName } from "@/features/public/lib/format";
+import {
+  DEFAULT_SITE_OG_IMAGE,
+  mergePublicLinks,
+  resolveSiteName,
+} from "@/features/public/lib/format";
 
 export const revalidate = 300;
 
@@ -29,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
     path: "/contact",
     siteUrl: getTrustedSiteUrl(),
     indexable: isSiteEffectivelyIndexable(settings),
-    ogImage: settings?.defaultOgMedia ?? null,
+    ogImage: settings?.defaultOgMedia ?? DEFAULT_SITE_OG_IMAGE,
   });
 }
 
