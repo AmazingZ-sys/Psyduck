@@ -146,7 +146,7 @@ export const RESUME_EXPERIENCES: PublicExperience[] = [
     organizationName: "北京超职科技有限公司（超级简历 WonderCV）",
     jobTitle: "前端开发工程师（全栈与多端研发） · 北京",
     startDate: "2020-08",
-    endDate: null,
+    endDate: "2026-06",
     sortOrder: 1,
     highlights: [
       "AI 智能体与主站全链路研发：主导 WonderAI 智能体 PC 与移动端流式交互及 ReAct 工具编排；参与管理后台（Flask）与 Agent 工具（Django/DRF）接口开发维护，负责编辑器、SSO 登录、直播 IM 及海外版 HyperCV 交付，推动下载转化率与付费率提升 30%+。",
@@ -297,7 +297,7 @@ export const RESUME_PROJECT_DETAILS: PublicProjectDetail[] = [
     summary:
       "服务千万级用户的 AI 简历平台（含国内主站、海外版 HyperCV、HR 端及多端生态），覆盖 WonderAI 流式对话改写、可视化排版、单一事实源 PDF 导出及高转化商业化链路。",
     role: "核心全栈与多端研发",
-    period: "2020.08 — 至今",
+    period: "2020.08 — 2026.06",
     stack: [
       "Vue 2/3",
       "React",
@@ -364,7 +364,7 @@ export const RESUME_PROJECT_DETAILS: PublicProjectDetail[] = [
     summary:
       "覆盖 Android、iOS、鸿蒙 NEXT、多平台小程序与移动 H5 的统一移动研发体系，主导从 React Native 向 UniApp 3（Vue 3 + TS）架构迁移，并落地原生流式请求插件、Apple IAP 内购与鸿蒙 UTS 商业化能力。",
     role: "移动端多端架构与核心研发",
-    period: "2020.08 — 至今",
+    period: "2020.08 — 2026.06",
     stack: [
       "UniApp 3",
       "Vue 3.5",
@@ -731,7 +731,7 @@ export const RESUME_PROJECT_DETAILS: PublicProjectDetail[] = [
     summary:
       "覆盖超级简历 B 端 HR 招聘端、招聘直播间实时聊天、B/C 端网易云信 IM、搜简历小程序以及全站跨端统一 SSO 登录中心的综合业务体系。",
     role: "核心前端开发工程师",
-    period: "2020.09 — 至今",
+    period: "2020.09 — 2026.05",
     stack: [
       "Vue 2",
       "Vuex",

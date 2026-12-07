@@ -606,7 +606,7 @@ function drawMobileProjectScreen(
   // Subtle timeline metadata line above bottom dock safe zone
   ctx.fillStyle = "#94a3b8";
   ctx.font = '500 13px "IBM Plex Mono", monospace';
-  ctx.fillText(project?.period || "2020.08 — 至今", 34, 964);
+  ctx.fillText(project?.period || "2020.08 — 2026.06", 34, 964);
   ctx.fillStyle = "#53e7c3";
   ctx.textAlign = "right";
   ctx.fillText("FULLSCREEN SHOWCASE", width - 34, 964);

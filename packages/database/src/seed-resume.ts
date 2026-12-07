@@ -345,7 +345,7 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
         organizationName: "北京超职科技有限公司（超级简历 WonderCV）",
         jobTitle: "前端开发工程师（全栈与多端研发） · 北京",
         startDate: "2020-08",
-        endDate: null,
+        endDate: "2026-06",
         sortOrder: 1,
         highlights: [
           "AI 智能体与主站全链路研发：主导 WonderAI 智能体 PC 与移动端流式交互及 ReAct 工具编排；参与管理后台（Flask）与 Agent 工具（Django/DRF）接口开发维护，负责编辑器、SSO 登录、直播 IM 及海外版 HyperCV 交付，推动下载转化率与付费率提升 30%+。",
@@ -508,7 +508,7 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
         taxonomyEntryIds: [catAiFullstack],
         payload: {
           role: "核心全栈与多端研发",
-          period: "2020.08 — 至今",
+          period: "2020.08 — 2026.06",
           stack: [
             "Vue 2/3",
             "React",
@@ -560,7 +560,7 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
         taxonomyEntryIds: [catMobile],
         payload: {
           role: "移动端多端架构与核心研发",
-          period: "2020.08 — 至今",
+          period: "2020.08 — 2026.06",
           stack: [
             "UniApp 3",
             "Vue 3.5",
@@ -834,7 +834,7 @@ export async function seedResumeContent(db: Database): Promise<SeedResumeResult>
         taxonomyEntryIds: [catAiFullstack],
         payload: {
           role: "核心前端开发工程师",
-          period: "2020.09 — 至今",
+          period: "2020.09 — 2026.05",
           stack: [
             "Vue 2",
             "Vuex",
